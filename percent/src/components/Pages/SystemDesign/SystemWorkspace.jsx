@@ -1,3 +1,4 @@
+import ZoomCanvas from "../ZoomCanvas";
 import "../../Guidelines.css";
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { buildPath, buildNodes, getAdjustedGlyphBoundsX } from "../../../engine/project";
@@ -5,27 +6,7 @@ import { NODE_SIZE_GROUPS, applyGroupedNodeSizeChanges } from "../EditorPage/nod
 import { useLocalStorageJson } from "../../../hooks/useLocalStorageState";
 
 // ─── tunable workspace settings ──────────────────────────────────────────────
-/** Zoom level: 1.0 = TypeVisualizer default. Lower = more zoomed out (more visible). */
-const WORKSPACE_ZOOM = 0.65;
-/** Gap in SVG units between glyphs. */
 const GLYPH_GAP = 40;
-/** Equal overhang the guideline lines extend past the leftmost / rightmost glyph edge. */
-const GUIDELINE_SIDE_PAD = 160;
-/**
- * Horizontal inset from the left end of the guideline line where the label starts.
- * The label sits ABOVE the line starting at this offset from the line's left edge.
- */
-const GUIDELINE_LABEL_INSET = 8;
-/** Font size (SVG units) for guideline labels. */
-const GUIDELINE_LABEL_FONT_SIZE = 22;
-/** Vertical gap between the bottom of the label text and the guideline line. */
-const GUIDELINE_LABEL_VGAP = 4;
-
-// ─── derived constants (don't edit these directly) ───────────────────────────
-const VIEWBOX_WIDTH = 1000;
-const VIEWBOX_HEIGHT = 400;
-const VIEW_WIDTH = VIEWBOX_WIDTH / WORKSPACE_ZOOM;
-const VIEW_HEIGHT = VIEWBOX_HEIGHT / WORKSPACE_ZOOM;
 
 const DEFAULT_GUIDELINES = {
     ascender: 55.5,
@@ -175,6 +156,7 @@ function InteractiveGlyph({
 
 // ─── SystemWorkspace ─────────────────────────────────────────────────────────
 export default function SystemWorkspace({ activeMode, selectedVariant = 0, initialConfigs }) {
+    const [zoom, setZoom] = useState(1);
     const [glyphData, setGlyphData] = useState(() => hydrateGlyphData(initialConfigs));
     const [guideLines, setGuideLines] = useLocalStorageJson(
         GUIDELINES_STORAGE_KEY,
@@ -276,8 +258,8 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
         });
     }, [allMembersForMode, glyphData, initialConfigs]);
 
-    // ─── Centered layout (no anchor correction) ───────────────────────────────
-    const centeredLayout = useMemo(() => {
+    // ─── Left-aligned layout (no anchor correction) ───────────────────────────────
+    const baseLayout = useMemo(() => {
         if (!glyphSlices.length) return [];
 
         let cursor = 0;
@@ -295,11 +277,7 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
             return { ...slice, xAdjust, width };
         });
 
-        const totalWidth =
-            raw.reduce((s, r) => s + r.width, 0) + Math.max(0, raw.length - 1) * GLYPH_GAP;
-        const shift = -totalWidth / 2;
-
-        return raw.map((s) => ({ ...s, xAdjust: s.xAdjust + shift }));
+        return raw;
     }, [glyphSlices, guideLines]);
 
     // ─── Capture anchor position at drag start, clear on drag end ─────────────
@@ -310,218 +288,162 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
 
         if (dragStarted) {
             const key = globalActive?.glyphKey;
-            const slice = centeredLayout.find((s) => s.key === key);
+            const slice = baseLayout.find((s) => s.key === key);
             if (key && slice) {
                 setAnchorState({ glyphKey: key, xAdjust: slice.xAdjust });
             }
         } else if (dragEnded) {
             setAnchorState(null);
         }
-    }, [globalIsDragging]); // intentionally omitting centeredLayout / globalActive so we only fire on drag transition
+    }, [globalIsDragging]); // intentionally omitting baseLayout / globalActive so we only fire on drag transition
 
     // ─── Final layout: apply anchor correction during drag ────────────────────
     const glyphLayout = useMemo(() => {
-        if (!globalIsDragging || !anchorState) return centeredLayout;
+        if (!globalIsDragging || !anchorState) return baseLayout;
 
-        const anchorSlice = centeredLayout.find((s) => s.key === anchorState.glyphKey);
-        if (!anchorSlice) return centeredLayout;
+        const anchorSlice = baseLayout.find((s) => s.key === anchorState.glyphKey);
+        if (!anchorSlice) return baseLayout;
 
         // Shift every glyph so the anchor glyph stays at its pre-drag xAdjust
         const shift = anchorState.xAdjust - anchorSlice.xAdjust;
-        if (shift === 0) return centeredLayout;
-        return centeredLayout.map((s) => ({ ...s, xAdjust: s.xAdjust + shift }));
-    }, [centeredLayout, globalIsDragging, anchorState]);
+        if (shift === 0) return baseLayout;
+        return baseLayout.map((s) => ({ ...s, xAdjust: s.xAdjust + shift }));
+    }, [baseLayout, globalIsDragging, anchorState]);
 
-    // ─── Content bounds for guideline line extents ────────────────────────────
-    // Computed using max node size (1.0 for every node) so guidelines never
-    // shrink as the user resizes nodes. The max-size layout is independently
-    // centered so both layouts share the same center of mass.
-    const { contentMinX, contentMaxX } = useMemo(() => {
-        if (!glyphSlices.length) return { contentMinX: 0, contentMaxX: 0 };
-
-        // Build a layout identical to centeredLayout but with all nodes at 1.0
-        let cursor = 0;
-        const raw = glyphSlices.map((slice) => {
-            const maxNodeSize = slice.config.nodes.map(() => 1.0);
-            const { minX, maxX } = getAdjustedGlyphBoundsX(
-                slice.config,
-                maxNodeSize,
-                slice.nodeX,
-                slice.nodeY,
-                guideLines,
-            );
-            const width = maxX - minX;
-            const xAdjust = cursor - minX;
-            cursor += width + GLYPH_GAP;
-            return { xAdjust, width, minX, maxX };
-        });
-
-        const totalWidth =
-            raw.reduce((s, r) => s + r.width, 0) + Math.max(0, raw.length - 1) * GLYPH_GAP;
-        const shift = -totalWidth / 2;
-
-        let minX = Infinity,
-            maxX = -Infinity;
-        for (const r of raw) {
-            minX = Math.min(minX, r.xAdjust + shift + r.minX);
-            maxX = Math.max(maxX, r.xAdjust + shift + r.maxX);
-        }
-        return {
-            contentMinX: isFinite(minX) ? minX : 0,
-            contentMaxX: isFinite(maxX) ? maxX : 0,
-        };
-    }, [glyphSlices, guideLines]);
-
-    // ─── Guideline geometry ───────────────────────────────────────────────────
-    const guideLineStartX = contentMinX - GUIDELINE_SIDE_PAD;
-    const guideLineEndX = contentMaxX + GUIDELINE_SIDE_PAD;
-    // Label starts just inside the left end of the guideline line, sitting above it
-    const guideLineLabelX = guideLineStartX + GUIDELINE_LABEL_INSET;
-
+    const contentWidth = baseLayout.reduce((sum, glyph) => sum + glyph.width + GLYPH_GAP, -GLYPH_GAP);
     const vertCenterY = (guideLines.ascender + guideLines.descender) / 2;
-    const viewMinY = vertCenterY - VIEW_HEIGHT / 2;
-    const viewMinX = -VIEW_WIDTH / 2;
 
     return (
-        <div
-            className="w-full"
-            style={{
-                aspectRatio: "5/3",
-                maxWidth: "min(96vw, 1400px)",
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-            }}
-        >
-            <svg
-                ref={svgRef}
-                className="w-full h-full block"
-                viewBox={`${viewMinX} ${viewMinY} ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-                preserveAspectRatio="xMidYMid meet"
-                onMouseMove={handleSvgMouseMove}
-                onMouseUp={handleSvgMouseUp}
-                onMouseLeave={handleSvgMouseUp}
-            >
-                {/* Guidelines */}
-                <g stroke="#7020BF" strokeWidth="2">
-                    {[
-                        { key: "ascender", label: "Ascender" },
-                        { key: "cap_height", label: "Cap Height" },
-                        { key: "x_height", label: "X Height" },
-                        { key: "baseline", label: "Baseline" },
-                        { key: "descender", label: "Descender" },
-                    ].map(({ key, label }) => (
-                        <g
-                            key={key}
-                            onMouseDown={handleGuidelineMouseDown(key)}
-                            cursor="ns-resize"
-                            opacity="0.5"
-                            data-dragging={draggingGuideline === key || undefined}
-                            className="workspace-guide hover:opacity-100 transition-opacity duration-300"
-                        >
-                            {/* Label sits above the line, left-aligned to the line's left end */}
-                            <text
-                                x={guideLineLabelX}
-                                y={guideLines[key] - GUIDELINE_LABEL_VGAP}
-                                fontSize={GUIDELINE_LABEL_FONT_SIZE}
-                                fill="#7020BF"
-                                stroke="none"
-                                textAnchor="start"
-                                dominantBaseline="auto"
+        <ZoomCanvas zoom={zoom} setZoom={setZoom} groupId={activeMode} baseWidth={1120} contentWidth={contentWidth}>
+            {({ width, height, left, scale, scroll }) => (
+                <svg
+                    ref={svgRef}
+                    className="w-full h-full block"
+                    viewBox={`${left} ${vertCenterY - height / 2} ${width} ${height}`}
+                    onMouseMove={handleSvgMouseMove}
+                    onMouseUp={handleSvgMouseUp}
+                    onMouseLeave={handleSvgMouseUp}
+                >
+                    {/* Guidelines */}
+                    <g stroke="#7020BF" strokeWidth="2">
+                        {[
+                            { key: "ascender", label: "Ascender" },
+                            { key: "cap_height", label: "Cap Height" },
+                            { key: "x_height", label: "X Height" },
+                            { key: "baseline", label: "Baseline" },
+                            { key: "descender", label: "Descender" },
+                        ].map(({ key, label }) => (
+                            <g
+                                key={key}
+                                onMouseDown={handleGuidelineMouseDown(key)}
+                                cursor="ns-resize"
+                                opacity="0.5"
+                                data-dragging={draggingGuideline === key || undefined}
+                                className="workspace-guide hover:opacity-100 transition-opacity duration-300"
                             >
-                                {label}
-                            </text>
-                            <line
-                                x1={guideLineStartX}
-                                y1={guideLines[key]}
-                                x2={guideLineEndX}
-                                y2={guideLines[key]}
-                            />
-                            {/* Wider invisible hit area */}
-                            <line
-                                x1={guideLineStartX}
-                                y1={guideLines[key]}
-                                x2={guideLineEndX}
-                                y2={guideLines[key]}
-                                stroke="transparent"
-                                strokeWidth="10"
-                            />
-                        </g>
-                    ))}
-                </g>
+                                {/* Label sits above the line, left-aligned to the line's left end */}
+                                <text
+                                    x={left + (scroll + 12) / scale}
+                                    y={guideLines[key] - 6 / scale}
+                                    fontSize={12 / scale}
+                                    fill="#7020BF"
+                                    stroke="none"
+                                    textAnchor="start"
+                                    dominantBaseline="auto"
+                                >
+                                    {label}
+                                </text>
+                                <line
+                                    x1={left}
+                                    y1={guideLines[key]}
+                                    x2={left + width}
+                                    y2={guideLines[key]}
+                                />
+                                {/* Wider invisible hit area */}
+                                <line
+                                    x1={left}
+                                    y1={guideLines[key]}
+                                    x2={left + width}
+                                    y2={guideLines[key]}
+                                    stroke="transparent"
+                                    strokeWidth="10"
+                                />
+                            </g>
+                        ))}
+                    </g>
 
-                {/* Glyphs */}
-                {glyphLayout.map((slice) => (
-                    <InteractiveGlyph
-                        key={slice.key}
-                        glyphKey={slice.key}
-                        glyphState={slice}
-                        xAdjust={slice.xAdjust}
-                        guideLines={guideLines}
-                        setNodeSizeForKey={setNodeSizeByKey}
-                        visibleNodeName={visibleNodeNames.get(slice.key) ?? null}
-                        globalActive={globalActive}
-                        setGlobalActive={setGlobalActive}
-                        globalIsDragging={globalIsDragging}
-                        setGlobalIsDragging={setGlobalIsDragging}
-                    />
-                ))}
-
-                {/*
-                 * Invisible anchor around the leftmost visible node, used as a
-                 * stable target for the system tutorial. Spotlight padding on
-                 * the step gives extra margin around the highlighted area.
-                 */}
-                {(() => {
-                    const left = glyphLayout[0];
-                    if (!left) return null;
-                    const visibleName = visibleNodeNames.get(left.key) ?? null;
-                    const candidateNodes = visibleName
-                        ? left.config.nodes.filter((n) => n.name === visibleName)
-                        : left.config.nodes;
-                    if (!candidateNodes?.length) return null;
-                    const leftmost = candidateNodes.reduce(
-                        (min, n) => (n.pos.x < min.pos.x ? n : min),
-                        candidateNodes[0],
-                    );
-                    const tx = left.nodeX?.[leftmost.id] ?? 0;
-                    const ty = left.nodeY?.[leftmost.id] ?? 0;
-                    const baseGuides = {
-                        ascender: 55.5,
-                        cap_height: 80.5,
-                        x_height: 131.38,
-                        baseline: 267.76,
-                        descender: 332.24,
-                    };
-                    let cy = leftmost.pos.y + ty;
-                    if (leftmost.pos.attach) {
-                        const ratio = leftmost.pos.ratio ?? 1;
-                        const map = {
-                            asc: "ascender",
-                            cap: "cap_height",
-                            xh: "x_height",
-                            base: "baseline",
-                            desc: "descender",
-                        };
-                        const key = map[leftmost.pos.attach];
-                        if (key) cy += (guideLines[key] - baseGuides[key]) * ratio;
-                    }
-                    const cx = leftmost.pos.x + tx + left.xAdjust;
-                    const r = (leftmost.r ?? 30) + 8;
-                    return (
-                        <rect
-                            data-tutorial-id="system-leftmost-node"
-                            x={cx - r}
-                            y={cy - r}
-                            width={r * 2}
-                            height={r * 2}
-                            fill="transparent"
-                            pointerEvents="none"
+                    {/* Glyphs */}
+                    {glyphLayout.map((slice) => (
+                        <InteractiveGlyph
+                            key={slice.key}
+                            glyphKey={slice.key}
+                            glyphState={slice}
+                            xAdjust={slice.xAdjust}
+                            guideLines={guideLines}
+                            setNodeSizeForKey={setNodeSizeByKey}
+                            visibleNodeName={visibleNodeNames.get(slice.key) ?? null}
+                            globalActive={globalActive}
+                            setGlobalActive={setGlobalActive}
+                            globalIsDragging={globalIsDragging}
+                            setGlobalIsDragging={setGlobalIsDragging}
                         />
-                    );
-                })()}
-            </svg>
-        </div>
+                    ))}
+
+                    {/*
+                     * Invisible anchor around the leftmost visible node, used as a
+                     * stable target for the system tutorial. Spotlight padding on
+                     * the step gives extra margin around the highlighted area.
+                     */}
+                    {(() => {
+                        const left = glyphLayout[0];
+                        if (!left) return null;
+                        const visibleName = visibleNodeNames.get(left.key) ?? null;
+                        const candidateNodes = visibleName
+                            ? left.config.nodes.filter((n) => n.name === visibleName)
+                            : left.config.nodes;
+                        if (!candidateNodes?.length) return null;
+                        const leftmost = candidateNodes.reduce(
+                            (min, n) => (n.pos.x < min.pos.x ? n : min),
+                            candidateNodes[0],
+                        );
+                        const tx = left.nodeX?.[leftmost.id] ?? 0;
+                        const ty = left.nodeY?.[leftmost.id] ?? 0;
+                        const baseGuides = {
+                            ascender: 55.5,
+                            cap_height: 80.5,
+                            x_height: 131.38,
+                            baseline: 267.76,
+                            descender: 332.24,
+                        };
+                        let cy = leftmost.pos.y + ty;
+                        if (leftmost.pos.attach) {
+                            const ratio = leftmost.pos.ratio ?? 1;
+                            const map = {
+                                asc: "ascender",
+                                cap: "cap_height",
+                                xh: "x_height",
+                                base: "baseline",
+                                desc: "descender",
+                            };
+                            const key = map[leftmost.pos.attach];
+                            if (key) cy += (guideLines[key] - baseGuides[key]) * ratio;
+                        }
+                        const cx = leftmost.pos.x + tx + left.xAdjust;
+                        const r = (leftmost.r ?? 30) + 8;
+                        return (
+                            <rect
+                                data-tutorial-id="system-leftmost-node"
+                                x={cx - r}
+                                y={cy - r}
+                                width={r * 2}
+                                height={r * 2}
+                                fill="transparent"
+                                pointerEvents="none"
+                            />
+                        );
+                    })()}
+                </svg>
+            )}
+        </ZoomCanvas>
     );
 }

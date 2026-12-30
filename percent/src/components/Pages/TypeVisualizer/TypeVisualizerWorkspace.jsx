@@ -11,12 +11,14 @@ import {
 import AdjustedGlyph from "./AdjustedGlyph";
 import { getAdjustedGlyphBoundsX } from "../../../engine/project";
 
+import { minZoom, maxZoom } from "../ZoomCanvas";
+
 const VIEWBOX_LEFT_PAD = 130;
 const VIEWBOX_WIDTH = 1000;
 const VIEWBOX_HEIGHT = 400;
 /** Slider maps to viewBox size as base/zoom: lower = zoom out (more text), higher = zoom in. */
-export const TYPE_VISUALIZER_VIEW_ZOOM_MIN = 0.35;
-export const TYPE_VISUALIZER_VIEW_ZOOM_MAX = 2.5;
+export const TYPE_VISUALIZER_VIEW_ZOOM_MIN = minZoom;
+export const TYPE_VISUALIZER_VIEW_ZOOM_MAX = maxZoom;
 export const TYPE_VISUALIZER_VIEW_ZOOM_DEFAULT = 1;
 const CARET_VIEW_MARGIN = 56;
 const RIGHT_SPACING = 10;
@@ -125,6 +127,7 @@ export default function TypeVisualizerWorkspace({
     showCaret = true,
     centerSingleGlyph = false,
     normalizeGlyphX = true,
+    canvas = null,
     compactMode = false,
     compactMaxWidth = 1000,
     expandedMaxWidth = 1500,
@@ -137,8 +140,8 @@ export default function TypeVisualizerWorkspace({
         Math.max(viewZoom, TYPE_VISUALIZER_VIEW_ZOOM_MIN),
         TYPE_VISUALIZER_VIEW_ZOOM_MAX,
     );
-    const viewWidth = viewBaseWidth / zoomClamped;
-    const viewHeight = viewBaseHeight / zoomClamped;
+    const viewWidth = canvas?.width ?? viewBaseWidth / zoomClamped;
+    const viewHeight = canvas?.height ?? viewBaseHeight / zoomClamped;
     const [vbAdjust, setVbAdjust] = useState(0);
     /** When true, skip caret-based viewBox updates (user is panning with the wheel). Typing bumps `caretFollowNonce` to clear this. */
     const [manualPanActive, setManualPanActive] = useState(false);
@@ -407,8 +410,8 @@ export default function TypeVisualizerWorkspace({
     // With preserveAspectRatio="xMinYMid slice", only a subset of the viewBox
     // may be visible horizontally when the viewport is narrower than the viewBox ratio.
     // Use this effective visible width for all horizontal clamp/pan math.
-    const visibleWorldWidth = Math.min(viewWidth, viewHeight * svgViewportAspect);
-    const unitsPerPixel = visibleWorldWidth / viewportWidth;
+    const visibleWorldWidth = canvas?.width ?? Math.min(viewWidth, viewHeight * svgViewportAspect);
+    const unitsPerPixel = canvas ? 1 / canvas.scale : visibleWorldWidth / viewportWidth;
     const viewRightNum = viewLeftNum + visibleWorldWidth;
     const singleGlyphCenterX = Math.max(0, (lineEndX - RIGHT_SPACING) / 2);
     const singleGlyphGuidelineStartX = singleGlyphCenterX - viewBaseWidth / 2;
@@ -420,7 +423,7 @@ export default function TypeVisualizerWorkspace({
         ? singleGlyphGuidelineEndX
         : viewRightNum + guidelineLineOverhang;
     // Keep labels inside the visible canvas when zooming or panning.
-    const guideLineLabelX = Math.max(guideLineStartX, viewLeftNum) + 10;
+    const guideLineLabelX = Math.max(guideLineStartX, viewLeftNum) + 12 * unitsPerPixel;
 
     /** Keep the ascender–descender band in the vertical middle of the view as `viewHeight` changes. */
     const viewVerticalCenterY = useMemo(
@@ -560,8 +563,8 @@ export default function TypeVisualizerWorkspace({
 
     return (
         <div
-            className="aspect-[5/3] mx-auto mt-10"
-            style={{
+            className={canvas ? "w-full h-full" : "aspect-[5/3] mx-auto mt-10"}
+            style={canvas ? undefined : {
                 width: compactMode
                     ? `min(90vw, ${compactMaxWidth}px)`
                     : `min(95vw, ${expandedMaxWidth}px)`,

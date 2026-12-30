@@ -1,3 +1,4 @@
+import ZoomCanvas from "../ZoomCanvas";
 import LibraryMenu, { SidebarIcon, paneWidthsKey, sidebarKey, minWidth as GLYPH_PANE_MIN_SIZE, maxWidth as GLYPH_PANE_MAX_SIZE } from "../LibraryMenu";
 import { Allotment } from "allotment";
 import "./Editor.css";
@@ -1005,32 +1006,31 @@ export default function Editor() {
                                         }
                                     }}
                                 >
-                                    <TypeVisualizerWorkspace
-                                        line={workspaceLine}
-                                        glyphStates={glyphData}
-                                        caretIndex={workspaceCaret}
-                                        caretFollowNonce={caretFollowNonce}
-                                        onCaretPlacement={handleCaretPlacementFromSvg}
-                                        seeNodes={seeNodes}
-                                        seePathPoints={effectiveSeePathPoints}
-                                        seeGuidelines={seeGuidelines}
-                                        guideLines={guideLines}
-                                        setGuideLines={setGuideLines}
-                                        setNodeSizeByKey={setNodeSizeByKey}
-                                        setNodeXByKey={setNodeXByKey}
-                                        setNodeYByKey={setNodeYByKey}
-                                        setPointDeltasByKey={setPointDeltasByKey}
-                                        viewZoom={workspaceViewZoom}
-                                        setViewZoom={setWorkspaceViewZoom}
-                                        showCaret={typingMode || preTypingCaret}
-                                        normalizeGlyphX={typingMode}
-                                        compactMode={!typingMode}
-                                        expandedMaxWidth={1300}
-                                        viewBaseWidth={typingMode ? 1000 : 660}
-                                        viewBaseHeight={400}
-                                        guidelineLabelX={typingMode ? -130 : -330}
-                                        guidelineLineOverhang={typingMode ? 800 : 0}
-                                    />
+                                    <ZoomCanvas zoom={workspaceViewZoom} setZoom={setWorkspaceViewZoom}
+                                        baseWidth={typingMode ? 880 : 540}>
+                                        {canvas => (
+                                            <TypeVisualizerWorkspace
+                                                line={workspaceLine}
+                                                glyphStates={glyphData}
+                                                caretIndex={workspaceCaret}
+                                                caretFollowNonce={caretFollowNonce}
+                                                onCaretPlacement={handleCaretPlacementFromSvg}
+                                                seeNodes={seeNodes}
+                                                seePathPoints={effectiveSeePathPoints}
+                                                seeGuidelines={seeGuidelines}
+                                                guideLines={guideLines}
+                                                setGuideLines={setGuideLines}
+                                                setNodeSizeByKey={setNodeSizeByKey}
+                                                setNodeXByKey={setNodeXByKey}
+                                                setNodeYByKey={setNodeYByKey}
+                                                setPointDeltasByKey={setPointDeltasByKey}
+                                                showCaret={typingMode || preTypingCaret}
+                                                canvas={canvas}
+                                                guidelineLabelX={canvas.left}
+                                                guidelineLineOverhang={0}
+                                            />
+                                        )}
+                                    </ZoomCanvas>
                                 </div>
                                 {/* Invisible tutorial spotlight target. Sized
                                     to roughly match the visible SVG so the

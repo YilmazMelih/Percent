@@ -132,6 +132,11 @@
 .play-specimen svg { height: 100%; }
 .play-specimen .play-cta { background: white; color: black; }
 @media (prefers-reduced-motion: no-preference) {
+    .play-more svg { animation: how-it-works-float 2.4s ease-in-out infinite; }
+    @keyframes how-it-works-float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(4px); }
+    }
     .hero-node { animation: node-arrive .48s ease-out backwards; transform-box: fill-box; transform-origin: center; }
     @keyframes node-arrive { from { opacity: 0; transform: scale(.35); } }
 }
