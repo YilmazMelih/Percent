@@ -29,32 +29,55 @@
     transform: translateX(var(--drift));
     transition: transform 900ms cubic-bezier(.22,.7,.16,1);
 }
+.proof-size { transform: scale(.62); }
+.proof-art > g:first-child > .proof-size { transform: scale(calc(1 - var(--position, 0) * .68)); }
+.proof-art > g:last-child > .proof-size { transform: scale(calc(.32 + var(--position, 0) * .68)); }
+@keyframes proof-jump {
+    0%, 26%, 34%, 100% { transform: translateY(0); animation-timing-function: ease-out; }
+    13% { transform: translateY(-36px); animation-timing-function: ease-in; }
+    30% { transform: translateY(-5px); animation-timing-function: ease-in; }
+}
 @media (prefers-reduced-motion: no-preference) {
+    .proof-size { transition: transform 320ms ease-out; }
+    .proof-art:hover .proof-jump {
+        animation: proof-jump 1.9s linear var(--delay) infinite;
+    }
     .proof-art[data-motion="slide"]:hover .proof-row {
         transform: translateX(calc(-1 * var(--drift)));
     }
-    .proof-art[data-motion="wave"]:hover .proof-letter {
-        animation: proof-wave 1.8s ease-in-out var(--phase) infinite;
+    .proof-art[data-motion="wave"]:hover .proof-word {
+        animation: proof-wave 1.92s steps(6, end) var(--phase) infinite;
+    }
+    .proof-art[data-motion="mirror"]:hover .proof-row {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: proof-mirror 3s ease-in-out var(--delay) infinite;
     }
     .proof-art[data-motion="flip"]:hover .proof-row {
         transform-box: fill-box;
         transform-origin: center;
         animation: proof-flip 2.8s ease-in-out var(--delay) infinite;
     }
+    .proof-art[data-motion="scroll"] { cursor: default; }
+    .proof-art[data-motion="scroll"] .proof-column {
+        transform: translateY(calc(var(--pitch) * var(--shift)));
+        transition: transform 550ms cubic-bezier(.2,.7,.25,1);
+    }
     .proof-art[data-motion="scroll"]:hover .proof-column {
-        animation: proof-scroll 1.6s linear infinite;
+        transition-duration: 260ms;
     }
 }
 @keyframes proof-wave {
-    0%, 100% { transform: translateY(-9px); }
-    50% { transform: translateY(9px); }
+    0%, 87.5%, 100% { transform: translateY(-9px); }
+    37.5%, 50% { transform: translateY(9px); }
+}
+@keyframes proof-mirror {
+    0%, 16%, 90%, 100% { transform: scaleX(1); }
+    45%, 61% { transform: scaleX(-1); }
 }
 @keyframes proof-flip {
     0%, 15%, 90%, 100% { transform: scaleY(1); }
     44%, 61% { transform: scaleY(-1); }
-}
-@keyframes proof-scroll {
-    to { transform: translateY(var(--travel)); }
 }
 @media (max-height: 900px) {
     .header .classroom-nav-container.expanded .export-panel-content { padding-block: 6px; }
@@ -63,4 +86,20 @@
         max-width: max(190px, calc((90dvh - 284px) * .75));
         margin-inline: auto;
     }
+}
+
+.proof-art[data-motion="orbit"] { cursor: crosshair; }
+.proof-orbit { transform: rotate(var(--angle, 0rad)) scale(var(--radius, 1)); }
+.proof-core { transform: rotate(calc(-.5 * var(--angle, 0rad))) scale(.76); }
+@media (prefers-reduced-motion: no-preference) {
+    .proof-orbit { transition: transform 240ms ease-out; }
+    .proof-core { transition: transform 420ms ease-out; }
+}
+
+.proof-initial { transform: translateX(calc((var(--position, .28) - .5) * 88px)); }
+.proof-outline { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.proof-band { transform: translateX(calc((var(--position, .5) - .5) * var(--direction) * 140px)); }
+.proof-slice { transform: translateX(calc((var(--position, .82) - .5) * var(--direction) * 64px)); }
+@media (prefers-reduced-motion: no-preference) {
+    .proof-initial, .proof-band, .proof-slice { transition: transform 350ms ease-out; }
 }
