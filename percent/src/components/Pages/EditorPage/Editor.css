@@ -109,11 +109,6 @@
     font-weight: 600;
 }
 .editor-expand-nav svg { color: #737373; }
-.editor-split .classroom-nav-container.expanded {
-    position: fixed;
-    width: min(500px, 94vw);
-    max-width: 94vw;
-}
 .editor-inspector {
     --panel-surface: #fff;
     --slider-fill: #7020bf;

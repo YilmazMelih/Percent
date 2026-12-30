@@ -198,20 +198,18 @@ function computeNodeCenters(config, nodeX, nodeY, guideLines) {
     });
 }
 
-export default function UserGlyphWord({ text, interactive, linked, weight, saved = false, intro = false }) {
+export default function UserGlyphWord({ text, weight, saved = false, intro = false }) {
     const [data] = useState(saved ? readGlyphStateFromStorage : createDefaultGlyphState);
     const [guides] = useState(() => saved ? readGuidelinesFromStorage() : DEFAULT_GUIDELINES);
-    const [sizes, setSizes] = useState({});
-    const drag = useRef(null);
     const animation = useRef(null);
     const [pulse, setPulse] = useState(null);
     useEffect(() => () => cancelAnimationFrame(animation.current), []);
 
     function preview(event, key, value) {
-        if (!intro || drag.current || event.pointerType !== "mouse" ||
+        if (!intro || event.pointerType !== "mouse" ||
             window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         cancelAnimationFrame(animation.current);
-        const start = performance.now();
+        const start = event.timeStamp;
         const target = value > 0.5 ? 0.18 : 1;
         function frame(now) {
             const t = Math.max(0, (now - start) / 1300);
@@ -228,8 +226,8 @@ export default function UserGlyphWord({ text, interactive, linked, weight, saved
             const glyph = data[char];
             if (!glyph) { x += 70; continue; }
             const { config, nodeX, nodeY, pointDeltas } = glyph;
-            const keys = config.nodes.map(n => linked ? 'group' : char + n.id);
-            const values = glyph.nodeSize.map((v,j) => pulse?.key === keys[j] ? pulse.value : sizes[keys[j]] ?? weight ?? v);
+            const keys = config.nodes.map(n => char + n.id);
+            const values = glyph.nodeSize.map((v,j) => pulse?.key === keys[j] ? pulse.value : weight ?? v);
             const args = [config, values, nodeX, nodeY, guides, pointDeltas];
             const { minX, maxX } = getAdjustedGlyphBoundsX(...args);
             runs.push({ i, char, x: x - minX, path: buildPath(...args), keys, values,
@@ -237,34 +235,7 @@ export default function UserGlyphWord({ text, interactive, linked, weight, saved
             x += maxX - minX + 12;
         }
         return { runs, width: Math.max(1,x) };
-    }, [text, data, guides, linked, sizes, weight, pulse]);
-
-    function resize(key, value) {
-        setSizes(prev => ({ ...prev, [key]: Math.max(0, Math.min(1, value)) }));
-    }
-
-    // Track outside the circle as its outline shrinks under the pointer.
-    useEffect(() => {
-        if (!interactive) return;
-        function move(event) {
-            const start = drag.current;
-            if (start?.id !== event.pointerId) return;
-            resize(start.key, start.value + (start.y - event.clientY) / 125);
-        }
-        function finish(event) {
-            if (event.pointerId !== drag.current?.id) return;
-            if (event.type === "pointerup") move(event);
-            drag.current = null;
-        }
-        window.addEventListener("pointermove", move);
-        window.addEventListener("pointerup", finish);
-        window.addEventListener("pointercancel", finish);
-        return () => {
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", finish);
-            window.removeEventListener("pointercancel", finish);
-        };
-    }, [interactive]);
+    }, [text, data, guides, weight, pulse]);
 
     const top = saved ? Math.min(guides.ascender, guides.cap_height) - 12 : 42;
     const bottom = saved ? Math.max(guides.descender, guides.baseline) + 12 : 302;
@@ -273,35 +244,15 @@ export default function UserGlyphWord({ text, interactive, linked, weight, saved
             {runs.map(run => (
                 <g key={run.i} transform={`translate(${run.x} 0)`}>
                     <path d={run.path} fill="currentColor" />
-                    {(intro || interactive) && run.nodes.map(({ id, x, y, r }) => {
+                    {intro && run.nodes.map(({ id, x, y, r }) => {
                         const value = run.values[id];
                         const key = run.keys[id];
                         const radius = (value * .88 + .12) * r;
-                        if (intro) return (
+                        return (
                             <circle key={id} cx={x} cy={y} r={radius}
                                 className="hero-node" aria-hidden="true"
                                 style={{ animationDelay: run.i * 75 + 'ms' }}
                                 onPointerEnter={e => preview(e, key, weight ?? value)}
-                            />
-                        );
-                        return (
-                            <circle key={id} cx={x} cy={y} r={radius}
-                                className="demo-node"
-                                role="slider" tabIndex={0} aria-label={run.char + ' node ' + (Number(id) + 1)}
-                                aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value*100)}
-                                onKeyDown={e => {
-                                    if (!['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)) return;
-                                    e.preventDefault();
-                                    resize(key, value + (['ArrowUp','ArrowRight'].includes(e.key) ? .05 : -.05));
-                                }}
-                                onPointerDown={e => {
-                                    if (e.button !== 0) return;
-                                    e.preventDefault();
-                                    cancelAnimationFrame(animation.current);
-                                    setPulse(null);
-                                    resize(key, value);
-                                    drag.current = { key, id: e.pointerId, y: e.clientY, value };
-                                }}
                             />
                         );
                     })}

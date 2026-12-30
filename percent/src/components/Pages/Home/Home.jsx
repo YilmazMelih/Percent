@@ -6,19 +6,40 @@ import InteractiveBackground from "../../InteractiveBackground/InteractiveBackgr
 import "./Home.css";
 
 const steps = [
-    ["Shape", "Drag a circle to change the weight of a stroke.", "Aa"],
-    ["Connect", "Move one circle to reshape a family of letters.", "FTPL"],
-    ["Export", "Preview your typeface at different sizes, then export an OpenType font file (.otf)."],
+    ["Shape", "Resizing a circle changes the weight of a stroke.", "Resize circles.mp4"],
+    ["Proportion", "Moving a guide adjusts letter heights across the typeface.", "Guidelines.mp4"],
+    ["Preview & export", "Check a word, then export an installable font file.", "type in workspace.mp4"],
 ];
 
-function ExportSample() {
+function TutorialClip({ file }) {
+    const ref = useRef(null);
+    useEffect(() => {
+        const video = ref.current;
+        const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let visible = false;
+        function syncPlayback() {
+            if (visible && !motion.matches && !document.hidden) {
+                video.play().catch(() => {}); // Autoplay may be disabled by the browser.
+            } else {
+                video.pause();
+            }
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            syncPlayback();
+        });
+        observer.observe(video);
+        motion.addEventListener("change", syncPlayback);
+        document.addEventListener("visibilitychange", syncPlayback);
+        return () => {
+            observer.disconnect();
+            motion.removeEventListener("change", syncPlayback);
+            document.removeEventListener("visibilitychange", syncPlayback);
+        };
+    }, []);
     return (
-        <div className="play-example export-specimen">
-            {["AaBbCc", "AaBbCcDdEeFf", "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-                "abcdefghijklmnopqrstuvwxyz"].map(line => (
-                <UserGlyphWord key={line} text={line} saved />
-            ))}
-        </div>
+        <video ref={ref} className="play-example" muted loop playsInline preload="metadata"
+            disablePictureInPicture aria-hidden="true" src={`/tutorialVideos/${file}#t=0.1`} />
     );
 }
 
@@ -48,17 +69,11 @@ export default function Home() {
             <section id="about">
                 <h2>How it works</h2>
                 <div className="play-steps">
-                    {steps.map(([title, copy, letters], i) => (
+                    {steps.map(([title, copy, file], i) => (
                         <article key={title}>
                             <h3><small>0{i+1}</small>{title}</h3>
                             <p>{copy}</p>
-                            {letters ? (
-                                <div className="play-example">
-                                    <UserGlyphWord text={letters} weight={0.72} interactive linked={i === 1} />
-                                </div>
-                            ) : (
-                                <ExportSample />
-                            )}
+                            <TutorialClip file={file} />
                         </article>
                     ))}
                 </div>

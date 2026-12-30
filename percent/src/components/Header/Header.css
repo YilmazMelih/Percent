@@ -65,7 +65,7 @@
 }
 
 .classroom-nav-container.expanded {
-    max-height: 80vh;
+    max-height: 90dvh;
 }
 
 .classroom-nav-main {
@@ -83,7 +83,6 @@
     flex-grow: 1; /* Allow this to fill available space */
     min-height: 0; /* Important for flexbox scrolling */
     overflow-y: auto; /* Enable vertical scrolling */
-    padding-right: 1rem; /* Add some padding to prevent scrollbar from overlapping content */
 }
 
 .classroom-nav-container.expanded .export-panel-content {
@@ -265,4 +264,24 @@
     max-width: 100%;
     transition-duration: 280ms;
 }
-.header .classroom-nav-container:not(.expanded) { width: min(408px, 100%); }
+.header .classroom-nav-container.loaded {
+    width: min(408px, 100%);
+    transition-property: max-height, width;
+}
+.header .classroom-nav-container .classroom-links {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+}
+.header .classroom-links a { margin: 0; }
+.header .classroom-links .download-icon {
+    position: absolute;
+    left: 100%;
+}
+
+@media (max-width: 950px) {
+    .editor-split .header { inset-inline: 50px; }
+    .header .classroom-nav-container.loaded { padding-inline: 8px; }
+    .header .classroom-links a { font-size: 13px; padding: 0; }
+    .header .classroom-links img { display: none; }
+}

@@ -1,203 +1,65 @@
-
-.preview-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  width: 100%;
-  flex-wrap: wrap;
+.export-proof { margin: 20px 0; }
+.proof-controls { display: flex; align-items: center; margin-bottom: 10px; }
+.proof-controls label { font-size: 16px; font-weight: 600; margin-right: auto; }
+.export-container .proof-controls button { width: 32px; padding: 0; font-size: 18px; }
+#proof-word {
+    width: 104px;
+    min-width: 0;
+    text-align: center;
+    background: none;
+    border: none;
+    outline: none;
+    padding: 5px;
+    font: inherit;
+    font-size: 14px;
+    border-radius: 8px;
 }
-
-.custom-combobox {
-  position: relative;
-  display: flex;
-  flex: 1 1 200px;
-  min-width: 150px;
+#proof-word:is(:hover,:focus) { background: #f3eff9; }
+.proof-art {
+    display: block;
+    width: 100%;
+    background: #f5f5f6;
+    fill: #000;
+    border-radius: 12px;
+    cursor: text;
+    overflow: hidden;
 }
-
-.combobox-input-group {
-  display: flex;
-  align-items: center;
-  width: 100%;
+.proof-art[data-motion="slide"] .proof-row {
+    transform: translateX(var(--drift));
+    transition: transform 900ms cubic-bezier(.22,.7,.16,1);
 }
-
-.preview-text-input {
-  flex-grow: 1;
-  width: 0;
-  padding: 0 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 5px 0 0 5px;
-  border-right: none;
-  font-size: 0.9rem;
-  height: 2.5rem; /* Explicit height */
-  box-sizing: border-box; /* Ensure padding and border are included in height */
+@media (prefers-reduced-motion: no-preference) {
+    .proof-art[data-motion="slide"]:hover .proof-row {
+        transform: translateX(calc(-1 * var(--drift)));
+    }
+    .proof-art[data-motion="wave"]:hover .proof-letter {
+        animation: proof-wave 1.8s ease-in-out var(--phase) infinite;
+    }
+    .proof-art[data-motion="flip"]:hover .proof-row {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: proof-flip 2.8s ease-in-out var(--delay) infinite;
+    }
+    .proof-art[data-motion="scroll"]:hover .proof-column {
+        animation: proof-scroll 1.6s linear infinite;
+    }
 }
-
-.dropdown-button {
-  width: 3rem;
-  padding: 0;
-  text-align: center;
-  border: 1px solid #ccc;
-  background: white;
-  border-radius: 0 5px 5px 0;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 0.9rem;
-  height: 2.5rem; /* Explicit height */
-  box-sizing: border-box; /* Ensure padding and border are included in height */
+@keyframes proof-wave {
+    0%, 100% { transform: translateY(-9px); }
+    50% { transform: translateY(9px); }
 }
-
-.dropdown-button.active {
-  background-color: #BEFF00;
-  color: black;
-  border-color: #BEFF00;
-  font-weight: bold;
-  outline: 1px solid black;
+@keyframes proof-flip {
+    0%, 15%, 90%, 100% { transform: scaleY(1); }
+    44%, 61% { transform: scaleY(-1); }
 }
-
-.options-list {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  border: 1px solid #ccc;
-  border-top: none;
-  border-radius: 0 0 5px 5px;
-  background: white;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 200px;
-  overflow-y: auto;
-  z-index: 1000;
+@keyframes proof-scroll {
+    to { transform: translateY(var(--travel)); }
 }
-
-.options-list li {
-  padding: 0.5rem;
-  cursor: pointer;
-}
-
-.options-list li:hover {
-  background-color: #f0f0f0;
-}
-
-.font-size-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.export-size-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  min-width: 9rem;
-  height: 16px;
-  padding: 0;
-  border-radius: 999px;
-  background:
-    linear-gradient(
-      to right,
-      #7020bf 0%,
-      #7020bf var(--slider-progress, 50%),
-      transparent var(--slider-progress, 50%),
-      transparent 100%
-    )
-    center / 100% 6px no-repeat,
-    linear-gradient(
-      to right,
-      rgba(112, 32, 191, 0.2) 0%,
-      rgba(112, 32, 191, 0.2) 100%
-    )
-    center / 100% 2px no-repeat;
-  outline: none;
-}
-
-.export-size-slider::-webkit-slider-runnable-track {
-  height: 16px;
-  border-radius: 999px;
-  background: transparent;
-}
-
-.export-size-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: none;
-  background: #7020bf;
-  margin-top: 0;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-  box-shadow: 0 0 0 0 rgba(112, 32, 191, 0.45);
-}
-
-.export-size-slider:active::-webkit-slider-thumb {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 5px rgba(112, 32, 191, 0.35);
-}
-
-.export-size-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px rgba(112, 32, 191, 0.3);
-}
-
-.export-size-slider::-moz-range-track {
-  height: 16px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-}
-
-.export-size-slider::-moz-range-progress {
-  height: 6px;
-  border: none;
-  border-radius: 999px;
-  background: #7020bf;
-}
-
-.export-size-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  border: none;
-  background: #7020bf;
-  transition: transform 120ms ease, box-shadow 120ms ease;
-  box-shadow: 0 0 0 0 rgba(112, 32, 191, 0.45);
-}
-
-.export-size-slider:active::-moz-range-thumb {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 5px rgba(112, 32, 191, 0.35);
-}
-
-.export-size-slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 4px rgba(112, 32, 191, 0.3);
-}
-
-.export-size-slider:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.mode-switcher {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.mode-button {
-  padding: 0.5rem 1rem;
-  border: 1px solid #ccc;
-  background: white;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 0.9rem;
-}
-
-.mode-button.active {
-  background-color: #BEFF00;
-  color: black;
-  border-color: #BEFF00;
-  font-weight: bold;
-  outline: 1px solid black;
+@media (max-height: 900px) {
+    .header .classroom-nav-container.expanded .export-panel-content { padding-block: 6px; }
+    .export-proof { margin: 14px 0; }
+    .proof-art {
+        max-width: max(190px, calc((90dvh - 284px) * .75));
+        margin-inline: auto;
+    }
 }

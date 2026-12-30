@@ -48,16 +48,6 @@
 .sample-word { display: block; width: 100%; height: auto; overflow: visible; }
 .play-stage h1 { cursor: default; user-select: none; }
 .hero-node { fill: #beff00; }
-.demo-node {
-    fill: #beff00;
-    stroke: transparent;
-    stroke-width: 10px;
-    vector-effect: non-scaling-stroke;
-    cursor: ns-resize;
-    touch-action: none;
-    outline: none;
-}
-.demo-node:hover, .demo-node:focus-visible, .demo-node:active { stroke: #7521bf; stroke-width: 2px; }
 .play-stage p { font-size: clamp(19px,2.1vw,38px); letter-spacing: -.04em; margin: 4.5vh 0 22px; font-weight: 500; }
 .play-home .play-cta {
     width: fit-content;
@@ -89,41 +79,18 @@
 .play-steps h3 { font-size: 28px; font-weight: 500; }
 .play-steps small { color: #7020bf; font-size: 14px; margin-right: 16px; vertical-align: top; }
 .play-steps p { color: #595959; margin-top: 10px; min-height: 4.5em; max-width: 30ch; }
-.play-example { margin: 24px auto; height: 17vw; }
-.play-example svg { height: 100%; }
-.export-specimen {
-    display: grid;
-    grid-template-rows: 5fr 2.6fr 1.2fr 1.2fr;
-    gap: clamp(4px, .6vw, 12px);
+.play-steps article { display: flex; flex-direction: column; min-width: 0; }
+.play-steps .play-example {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: white;
+    border-radius: 14px;
+    pointer-events: none;
+    margin-top: auto;
 }
-.export-specimen svg { min-height: 0; }
-.play-specimen { padding: 8vw 5vw; }
-.play-home #about { background: #f7f7f6; }
-.play-home h2 { font-size: clamp(44px,6vw,110px); font-weight: 500; letter-spacing: -.065em; line-height: 1.1; }
-.play-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 4vw; margin-top: 6vw; }
-.play-steps article { border-top: 1px solid #ccc; padding-top: 18px; }
-.play-steps h3 { font-size: 28px; font-weight: 500; }
-.play-steps small { color: #7020bf; font-size: 14px; margin-right: 16px; vertical-align: top; }
-.play-steps p { color: #595959; margin-top: 10px; min-height: 4.5em; max-width: 30ch; }
-.play-example { margin: 24px auto; height: 17vw; }
-.play-example svg { height: 100%; }
-.export-specimen {
-    display: grid;
-    grid-template-rows: 5fr 2.6fr 1.2fr 1.2fr;
-    gap: clamp(4px, .6vw, 12px);
-}
-.export-specimen svg { min-height: 0; }
-.sample-scale {
-    display: grid;
-    grid-template-columns: auto 1fr 4ch;
-    align-items: center;
-    gap: 12px;
-    color: #505056;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-}
-.sample-scale input { width: 100%; min-width: 0; accent-color: #7020bf; cursor: pointer; }
-.sample-scale span { text-align: right; }
+.play-steps p { margin-bottom: 24px; }
 .play-specimen { background: #111; color: white; text-align: center; }
 .play-specimen p { color: #ccc; margin: 20px auto; }
 .play-specimen input { border-bottom: 1px solid #777; padding: 8px; text-align: center; outline: none; max-width: 90%; }
@@ -150,7 +117,6 @@
     .play-stage { width: 92vw; }
     .play-stage h1 { padding: 5vw 0; }
     .play-steps { grid-template-columns: 1fr; gap: 40px; }
-    .play-example { height: 42vw; }
     .play-steps p { min-height: 0; }
     .play-home #about, .play-specimen { padding: 64px 5vw; }
     .play-specimen div { margin: 44px auto; }
