@@ -1,4 +1,4 @@
-import { initialConfigs } from "../EditorPage/Editor";
+import { GLYPH_CONFIGS as initialConfigs } from "../../../engine/fonts/glyphConfigs";
 
 const GLYPH_STATE_STORAGE_KEY = "editor:glyphData:v1";
 const GUIDELINES_STORAGE_KEY = "editor:guideLines:v1";
@@ -29,13 +29,19 @@ export function getHydratedExportPayload() {
         // Fall back to defaults if local storage is unavailable or malformed.
     }
 
-    const glyphKeys = Object.keys(initialConfigs);
-    if (glyphKeys.length === 0) return null;
+    const glyphKeys = initialConfigs ? Object.keys(initialConfigs) : [];
+    if (glyphKeys.length === 0) {
+        console.error("fontData: initialConfigs is empty or undefined", initialConfigs);
+        return null;
+    }
     const hydratedGlyphData = Object.fromEntries(
         glyphKeys.map((key) => {
             const storedGlyph = glyphData[key] || {};
             const config = initialConfigs[key];
-            const nodeCount = Array.isArray(config?.nodes) ? config.nodes.length : 0;
+            if (!config) {
+                return [key, { ...storedGlyph, config: {}, nodeSize: [], nodeX: [], nodeY: [], pointDeltas: {} }];
+            }
+            const nodeCount = Array.isArray(config.nodes) ? config.nodes.length : 0;
             return [
                 key,
                 {
@@ -46,7 +52,7 @@ export function getHydratedExportPayload() {
                         Array.isArray(storedGlyph.nodeSize) &&
                         storedGlyph.nodeSize.length === nodeCount
                             ? storedGlyph.nodeSize
-                            : (config?.nodes ?? []).map((node) => node.default),
+                            : (config.nodes ?? []).map((node) => node.default),
                     nodeX:
                         Array.isArray(storedGlyph.nodeX) && storedGlyph.nodeX.length === nodeCount
                             ? storedGlyph.nodeX

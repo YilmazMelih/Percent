@@ -1,9 +1,12 @@
 .export-container {
   display: flex;
   flex-direction: column;
-  padding: 16px 10px 10px;
+  padding: 16px 20px 20px;
   width: 100%;
   color: #232326;
+  background-color: #ffffff;
+  border-top: 1px solid #dddde1;
+  box-sizing: border-box;
 }
 
 .export-container :is(.export-title, .preview-title) {

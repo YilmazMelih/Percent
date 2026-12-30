@@ -11,58 +11,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import slidersIcon from "../../../assets/images/sliders-icon.svg";
 import PageTutorial from "../../Tutorial/PageTutorial";
 import TypefaceAnatomyOverlay from "../../TypefaceAnatomyOverlay";
-import { ACapConfig } from "../../../engine/fonts/default/A_cap";
-import { aConfig } from "../../../engine/fonts/default/a";
-import { BCapConfig } from "../../../engine/fonts/default/B_cap";
-import { bConfig } from "../../../engine/fonts/default/b";
-import { CCapConfig } from "../../../engine/fonts/default/C_cap";
-import { cConfig } from "../../../engine/fonts/default/c";
-import { DCapConfig } from "../../../engine/fonts/default/D_cap";
-import { dConfig } from "../../../engine/fonts/default/d";
-import { ECapConfig } from "../../../engine/fonts/default/E_cap";
-import { eConfig } from "../../../engine/fonts/default/e";
-import { FCapConfig } from "../../../engine/fonts/default/F_cap";
-import { fConfig } from "../../../engine/fonts/default/f";
-import { GCapConfig } from "../../../engine/fonts/default/G_cap";
-import { gConfig } from "../../../engine/fonts/default/g";
-import { HCapConfig } from "../../../engine/fonts/default/H_cap";
-import { hConfig } from "../../../engine/fonts/default/h";
-import { ICapConfig } from "../../../engine/fonts/default/I_cap";
-import { iConfig } from "../../../engine/fonts/default/i";
-import { JCapConfig } from "../../../engine/fonts/default/J_cap";
-import { jConfig } from "../../../engine/fonts/default/j";
-import { KCapConfig } from "../../../engine/fonts/default/K_cap";
-import { kConfig } from "../../../engine/fonts/default/k";
-import { LCapConfig } from "../../../engine/fonts/default/L_cap";
-import { lConfig } from "../../../engine/fonts/default/l";
-import { MCapConfig } from "../../../engine/fonts/default/M_cap";
-import { mConfig } from "../../../engine/fonts/default/m";
-import { NCapConfig } from "../../../engine/fonts/default/N_cap";
-import { nConfig } from "../../../engine/fonts/default/n";
-import { OCapConfig } from "../../../engine/fonts/default/O_cap";
-import { oConfig } from "../../../engine/fonts/default/o";
-import { PCapConfig } from "../../../engine/fonts/default/P_cap";
-import { pConfig } from "../../../engine/fonts/default/p";
-import { QCapConfig } from "../../../engine/fonts/default/Q_cap";
-import { qConfig } from "../../../engine/fonts/default/q";
-import { RCapConfig } from "../../../engine/fonts/default/R_cap";
-import { rConfig } from "../../../engine/fonts/default/r";
-import { SCapConfig } from "../../../engine/fonts/default/S_cap";
-import { sConfig } from "../../../engine/fonts/default/s";
-import { TCapConfig } from "../../../engine/fonts/default/T_cap";
-import { tConfig } from "../../../engine/fonts/default/t";
-import { UCapConfig } from "../../../engine/fonts/default/U_cap";
-import { uConfig } from "../../../engine/fonts/default/u";
-import { VCapConfig } from "../../../engine/fonts/default/V_cap";
-import { vConfig } from "../../../engine/fonts/default/v";
-import { WCapConfig } from "../../../engine/fonts/default/W_cap";
-import { wConfig } from "../../../engine/fonts/default/w";
-import { XCapConfig } from "../../../engine/fonts/default/X_cap";
-import { xConfig } from "../../../engine/fonts/default/x";
-import { YCapConfig } from "../../../engine/fonts/default/Y_cap";
-import { yConfig } from "../../../engine/fonts/default/y";
-import { ZCapConfig } from "../../../engine/fonts/default/Z_cap";
-import { zConfig } from "../../../engine/fonts/default/z";
+import { GLYPH_CONFIGS as initialConfigs } from "../../../engine/fonts/glyphConfigs";
 import { exportGlyphBasePaths } from "./exportGlyphBasePath";
 import { applyGroupedNodeSizeChanges } from "./nodeGroups";
 import {
@@ -158,61 +107,6 @@ const initializeGlyphData = (configs) => {
 //     points: testPoints,
 //     nodes: testNodes,
 // };
-
-export const initialConfigs = {
-    A: ACapConfig,
-    a: aConfig,
-    B: BCapConfig,
-    b: bConfig,
-    C: CCapConfig,
-    c: cConfig,
-    D: DCapConfig,
-    d: dConfig,
-    E: ECapConfig,
-    e: eConfig,
-    F: FCapConfig,
-    f: fConfig,
-    G: GCapConfig,
-    g: gConfig,
-    H: HCapConfig,
-    h: hConfig,
-    I: ICapConfig,
-    i: iConfig,
-    J: JCapConfig,
-    j: jConfig,
-    K: KCapConfig,
-    k: kConfig,
-    L: LCapConfig,
-    l: lConfig,
-    M: MCapConfig,
-    m: mConfig,
-    N: NCapConfig,
-    n: nConfig,
-    O: OCapConfig,
-    o: oConfig,
-    P: PCapConfig,
-    p: pConfig,
-    Q: QCapConfig,
-    q: qConfig,
-    R: RCapConfig,
-    r: rConfig,
-    S: SCapConfig,
-    s: sConfig,
-    T: TCapConfig,
-    t: tConfig,
-    U: UCapConfig,
-    u: uConfig,
-    V: VCapConfig,
-    v: vConfig,
-    W: WCapConfig,
-    w: wConfig,
-    X: XCapConfig,
-    x: xConfig,
-    Y: YCapConfig,
-    y: yConfig,
-    Z: ZCapConfig,
-    z: zConfig,
-};
 
 const GLYPH_STATE_STORAGE_KEY = "editor:glyphData:v1";
 const SELECTED_GLYPH_STORAGE_KEY = "editor:selectedGlyph:v1";

@@ -65,6 +65,7 @@
 }
 
 .classroom-nav-container.expanded {
+    max-height: 90vh;
     max-height: 90dvh;
 }
 
@@ -111,10 +112,11 @@
     text-decoration: none;
     transition: color 0.2s ease;
     position: relative;
-    padding: 0 0.25em;
+    padding: 0 1.5em; /* Increased padding to make room for arrows */
     display: inline-flex;
     align-items: center;
     line-height: 1;
+    justify-content: center;
 }
 
 .classroom-nav-container .classroom-links a.active,
@@ -127,25 +129,22 @@
     position: absolute;
     top: 53%;
     transform: translateY(-50%);
-    right: 1em;
-    opacity: 0;
-    transition:
-        right 0.4s ease-out 0.4s,
-        opacity 0.4s ease-out 0.4s;
+    right: 0;
+    opacity: 1;
+    width: 16px;
+    height: 16px;
 }
 
 .editor-active-arrow {
     position: absolute;
-    left: -20px;
+    left: 0;
     top: 50%;
     transform: translateY(-50%);
     width: 16px;
     height: 16px;
-    transition: opacity 0.2s ease-in-out;
 }
 
 .classroom-nav-container.loaded .active .classroom-active-arrow {
-    right: -22px;
     opacity: 1;
 }
 

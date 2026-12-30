@@ -18,11 +18,12 @@
 .proof-art {
     display: block;
     width: 100%;
-    background: #f5f5f6;
+    background: #ffffff;
     fill: #000;
     border-radius: 12px;
     cursor: text;
     overflow: hidden;
+    border: 1px solid #eeeef0;
 }
 .proof-art[data-motion="slide"] .proof-row {
     transform: translateX(var(--drift));

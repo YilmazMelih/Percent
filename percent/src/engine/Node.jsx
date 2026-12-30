@@ -152,16 +152,6 @@ export default function Node({
         percentInputRef.current?.select();
     }, [isEditingPercent]);
 
-    useEffect(
-        () => () => {
-            if (singleClickTimeoutRef.current) {
-                clearTimeout(singleClickTimeoutRef.current);
-                singleClickTimeoutRef.current = null;
-            }
-        },
-        [],
-    );
-
     function commitPercentInput(value) {
         if (value.trim() === "") {
             setIsEditingPercent(false);
@@ -180,6 +170,16 @@ export default function Node({
         });
         setIsEditingPercent(false);
     }
+
+    useEffect(
+        () => () => {
+            if (singleClickTimeoutRef.current) {
+                clearTimeout(singleClickTimeoutRef.current);
+                singleClickTimeoutRef.current = null;
+            }
+        },
+        [],
+    );
 
     function beginDrag(e) {
         e.preventDefault();

@@ -223,7 +223,13 @@ function Header({ compact = false }) {
                                 </div>
                             </div>
                             <div className="export-panel-content">
-                                {isExportPanelVisible && <ExportPage ref={exportPageRef} />}
+                                {isExportPanelVisible && (
+                                    <>
+                                        {/* Diagnostic marker */}
+                                        <div style={{ display: 'none' }}>ExportPage Rendered</div>
+                                        <ExportPage ref={exportPageRef} isExpanded={isExportPanelOpen} />
+                                    </>
+                                )}
                             </div>
                         </div>
             </nav>

@@ -17,26 +17,37 @@ function offsets(radius) {
 }
 
 function getOutlines(font, word, layout) {
+    if (!font || !word) return null;
     const options = { kerning: false };
-    const path = font.getPath(word, 0, 0, font.unitsPerEm, options);
-    const { x1, x2, y1, y2 } = path.getBoundingBox();
-    if (x2 <= x1 || y2 <= y1) return null;
-    const scale = Math.min(layout.width / (x2 - x1), layout.height / (y2 - y1));
-    const width = (x2 - x1) * scale;
-    const height = (y2 - y1) * scale;
-    const wave = layout.motion === "wave";
-    const scroll = layout.motion === "scroll";
-    const pitch = Math.max(26, height + (wave ? 13 : 10));
-    const step = width + 18;
-    // Keep glyph positions on the original baseline before applying wave offsets.
-    const paths = wave ? font.getPaths(word, 0, 0, font.unitsPerEm, options) : [path];
-    return {
-        paths: paths.map(p => p.toPathData(3)),
-        transform: `scale(${scale}) translate(${-(x1+x2)/2} ${-(y1+y2)/2})`,
-        step, pitch,
-        rows: offsets(Math.ceil(240 / pitch) + (scroll ? 2 : 0)),
-        columns: offsets(Math.ceil(250 / step)),
-    };
+    try {
+        const path = font.getPath(word, 0, 0, font.unitsPerEm, options);
+        if (!path || typeof path.getBoundingBox !== 'function') return null;
+        
+        const { x1, x2, y1, y2 } = path.getBoundingBox();
+        if (x2 <= x1 || y2 <= y1) return null;
+        
+        const scale = Math.min(layout.width / (x2 - x1), layout.height / (y2 - y1));
+        const width = (x2 - x1) * scale;
+        const height = (y2 - y1) * scale;
+        const wave = layout.motion === "wave";
+        const scroll = layout.motion === "scroll";
+        const pitch = Math.max(26, height + (wave ? 13 : 10));
+        const step = width + 18;
+        
+        const paths = wave ? font.getPaths(word, 0, 0, font.unitsPerEm, options) : [path];
+        if (!paths || !Array.isArray(paths)) return null;
+        
+        return {
+            paths: paths.map(p => typeof p.toPathData === 'function' ? p.toPathData(3) : ""),
+            transform: `scale(${scale}) translate(${-(x1+x2)/2} ${-(y1+y2)/2})`,
+            step, pitch,
+            rows: offsets(Math.ceil(240 / pitch) + (scroll ? 2 : 0)),
+            columns: offsets(Math.ceil(250 / step)),
+        };
+    } catch (e) {
+        console.error("PreviewToolbar: getOutlines failed", e);
+        return null;
+    }
 }
 
 function Proof({ art, motion }) {
@@ -70,15 +81,20 @@ function Proof({ art, motion }) {
     });
 }
 
-export default function PreviewToolbar() {
+export default function PreviewToolbar({ isExpanded }) {
     const [index, setIndex] = useState(0);
     const [samples, setSamples] = useState(() => layouts.map(layout => layout.word));
     const field = useRef(null);
     const font = useMemo(() => {
-        const data = getHydratedExportPayload();
-        if (!data) return null;
-        return buildOpenTypeFont(data.hydratedGlyphData, data.glyphKeys, data.guideLines);
-    }, []);
+        try {
+            const data = getHydratedExportPayload();
+            if (!data) return null;
+            return buildOpenTypeFont(data.hydratedGlyphData, data.glyphKeys, data.guideLines);
+        } catch (e) {
+            console.error("PreviewToolbar: Failed to build font", e);
+            return null;
+        }
+    }, [isExpanded]); // Update font when the panel expands to ensure fresh data
     const layout = layouts[index];
     const word = samples[index].trim() || layout.word;
     const art = useMemo(() => font && getOutlines(font, word, layout), [font, word, layout]);
