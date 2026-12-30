@@ -16,7 +16,7 @@ function App() {
     return (
         <ModalProvider>
             <div className="app-container">
-                <Header />
+                {location.pathname !== "/editor" && <Header />}
                 <main className="app-main">
                     <Routes>
                         <Route path="/" element={<Home />} />

@@ -60,6 +60,16 @@
     font-weight: 500;
 }
 
+.tutorial-tooltip button:focus {
+    outline: none;
+}
+
+.tutorial-tooltip button:focus-visible {
+    background-color: #f1e9fb;
+    color: #60209f;
+    border-radius: 6px;
+}
+
 .tutorial-tooltip__skip {
     justify-self: start;
     background: none;

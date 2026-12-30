@@ -1,76 +1,162 @@
 .editor-container {
-    position: relative;
-    height: calc(100vh - 60px); /* Assuming header height is approx 60px */
+    --separator-border: #e4e2e7;
+    --sash-hover-size: 3px;
+    --focus-border: #7020bf;
 }
 
-.allotment-sash {
-    background-color: white;
+/* Limit the highlight to the grip without shrinking the drag target. */
+.editor-container [class*="sash-module_vertical__"]::before {
+    top: 50%;
+    transform: translateY(-50%);
+    height: 36px;
+    border-radius: 3px;
 }
 
-.settings-toggle-button {
-    position: fixed;
-    top: 1.5rem;
-    right: 2rem;
-    background: none;
-    border: none;
-    cursor: pointer;
-    z-index: 1000;
-    padding: 0;
-    height: 1.5em; /* 50% of original 2em */
+.editor-container [class*="sash-module_horizontal__"]::before {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    border-radius: 3px;
+}
+
+
+.editor-container {
     display: flex;
-    align-items: center;
-    color: #888; /* Default gray color */
-    transition: color 0.2s ease-in-out;
-    outline: none; /* Remove focus outline */
+    height: 100dvh;
+    overflow: hidden;
+    color: #232326;
 }
-
-/* Ensure no focus outline on active/focus states either */
-.settings-toggle-button:focus,
-.settings-toggle-button:active {
+.editor-split { flex: 1; min-width: 0; }
+.editor-library {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fafafa;
+}
+.editor-container :is(.library-brand button, .library-help button, .editor-reopen, .settings-toggle-button, .inspector-close, .editor-expand-nav) {
+    padding: 0;
+    background: transparent;
+    border: 0;
     outline: none;
 }
-
-.settings-toggle-button.active,
-.settings-toggle-button:hover {
-    color: black; /* Active/hover black color */
-}
-
-.settings-toggle-button img {
-    width: 1.5em; /* 50% of original 2em */
-    height: 1.5em; /* 50% of original 2em */
-    transform: rotate(90deg);
-}
-
-.editor-aux-actions {
-    position: absolute;
-    left: 1.75rem;
-    bottom: 2rem;
+.editor-container button:focus-visible { box-shadow: inset 0 0 0 2px #bda1e4; }
+.library-brand, .library-brand a, .editor-library .library-help button {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    z-index: 20;
+    gap: 10px;
 }
-
-.editor-aux-action-button {
-    width: 3.1rem;
-    height: 3.1rem;
-    border: none;
+.library-brand {
+    justify-content: space-between;
+    padding: 16px 10px 12px 16px;
+    font-size: 18px;
+    font-weight: 650;
+}
+.library-brand a { color: inherit; text-decoration: none; }
+.library-brand img { width: 25px; }
+.library-help {
+    padding: 0 0 12px;
+    margin: 0 10px;
+    border-bottom: 1px solid #e7e7e7;
+}
+.editor-library .library-help button {
+    width: 100%;
+    padding: 0 10px;
+    height: 40px;
+    font-size: 14px;
+    border-radius: 8px;
+}
+.library-help img { width: 18px; height: 18px; }
+.editor-library .all-glyphs-container {
     background: transparent;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    flex: 1;
+    min-height: 0;
+}
+.editor-library .all-glyphs-title { font-size: 14px; color: #656568; }
+.editor-library .all-glyphs-grid { align-content: start; }
+.editor-library button, .editor-expand-nav { cursor: pointer; }
+.library-brand button, .editor-reopen, .settings-toggle-button, .inspector-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
     cursor: pointer;
-    transition: transform 0.15s ease;
+}
+.editor-reopen, .settings-toggle-button, .inspector-close {
+    position: absolute;
+    top: 18px;
+    right: 14px;
+    z-index: 810;
+}
+.editor-reopen { left: 14px; right: auto; }
+.settings-toggle-button img { width: 20px; transform: rotate(90deg); }
+.editor-container :is(.editor-library button, .editor-reopen, .settings-toggle-button, .inspector-close):hover { background: #ececee; }
+.editor-split .header {
+    position: absolute;
+    inset: 0 58px auto;
+    height: 0;
     padding: 0;
 }
-
-.editor-aux-action-button:hover {
-    transform: translateY(-1px);
+.editor-split .header-brand, .nav-compact .classroom-nav-main { display: none; }
+.editor-split .classroom-nav-container {
+    top: 14px;
+    border-color: #dddde1;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px #1712200c;
+    max-width: 100%;
+    transition-duration: 280ms;
 }
-
-.editor-aux-action-button img {
-    width: 2.3rem;
-    height: 2.3rem;
-    display: block;
-    opacity: 0.35;
+.editor-split .classroom-nav-container:not(.expanded) { width: min(408px, 100%); }
+.editor-split .classroom-nav-container.nav-compact { width: 120px; }
+.editor-expand-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    line-height: 1;
+    font-weight: 600;
+}
+.editor-expand-nav svg { color: #737373; }
+.editor-split .classroom-nav-container.expanded {
+    position: fixed;
+    width: min(500px, 94vw);
+    max-width: 94vw;
+}
+.editor-inspector {
+    --panel-surface: #fff;
+    --slider-fill: #7020bf;
+    --slider-track: #dedbe3;
+    --slider-rgb: 112, 32, 191;
+    --slider-weight: 3px;
+    position: relative;
+    width: 300px;
+    padding: 22px 16px;
+    overflow: auto;
+    background: #fafafa;
+    border-left: 1px solid #e6e6e8;
+}
+.inspector-close { font-size: 24px; }
+.editor-inspector .text-white { color: #29292c; }
+.editor-inspector h2 { font-size: 19px; margin-bottom: 26px; }
+.editor-inspector h3, .editor-inspector p { font-size: 13px; color: #737377; }
+.editor-inspector .text-base { font-size: 14px; }
+.editor-inspector :is(label,button):not(.inspector-close) {
+    background-color: white !important;
+    margin-inline: 0;
+    border: 1px solid #eeeef0;
+    cursor: pointer;
+}
+.editor-inspector :is(label,button):hover { background-color: #f3eff9 !important; }
+.editor-inspector .rounded-full { border-color: #7020bf; }
+.editor-inspector .rounded-full > span { background: #7020bf; }
+.editor-inspector .glyph-controls {
+    margin-inline: 0;
+    border: 1px solid #eeeef0;
+    border-radius: 8px;
+}
+.editor-inspector button[class*="w-[calc"] { width: 100%; }
+.editor-inspector .glyph-controls .tabular-nums { color: #54505d; }
+@media (max-width: 980px) {
+    .editor-inspector { position: absolute; inset: 0 0 0 auto; z-index: 900; max-width: 90vw; }
 }

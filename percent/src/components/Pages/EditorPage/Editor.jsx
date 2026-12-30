@@ -2,7 +2,8 @@ import { Allotment } from "allotment";
 import { Link } from "react-router-dom";
 import "./Editor.css";
 import "allotment/dist/style.css";
-import SidePanelGroup from "./SidePanelGroup";
+import Header from "../../Header/Header";
+import brandMark from "../../../assets/images/Percent.png";
 import SettingsPanel from "./SettingsPanel";
 import AllGlyphs from "./AllGlyphs";
 import BottomPanel from "./BottomPanel";
@@ -286,7 +287,8 @@ const hydrateGlyphData = (configs) => {
 };
 
 export default function Editor() {
-    const GLYPH_PANE_MIN_SIZE = 100;
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const GLYPH_PANE_MIN_SIZE = 190;
     const GLYPH_PANE_MAX_SIZE = 350;
     const tutorialRef = useRef(null);
     const bookButtonRef = useRef(null);
@@ -323,10 +325,10 @@ export default function Editor() {
     );
     const [isSettingsPanelOpen, setIsSettingsPanelOpen] = useLocalStorageBoolean(
         SETTINGS_PANEL_OPEN_STORAGE_KEY,
-        true,
+        false,
     );
     const [sizes, setSizes] = useState(() => {
-        let rawGlyphWidth = GLYPH_PANE_MAX_SIZE;
+        let rawGlyphWidth = 280;
         if (typeof window !== "undefined") {
             try {
                 const raw = window.localStorage.getItem(GLYPH_MODE_PANE_WIDTHS_STORAGE_KEY);
@@ -345,7 +347,7 @@ export default function Editor() {
         );
         const totalSize =
             typeof window !== "undefined"
-                ? Math.max(window.innerWidth - 160, clampedLeft + 320)
+                ? Math.max(window.innerWidth, clampedLeft + 320)
                 : clampedLeft + 320;
         return [clampedLeft, Math.max(totalSize - clampedLeft, 100)];
     });
@@ -372,7 +374,7 @@ export default function Editor() {
         GLYPH_MODE_PANE_WIDTHS_STORAGE_KEY,
         {
             typing: GLYPH_PANE_MIN_SIZE,
-            glyph: GLYPH_PANE_MAX_SIZE,
+            glyph: 280,
         },
     );
     const [line, setLine] = useState([]);
@@ -398,13 +400,13 @@ export default function Editor() {
     }, [glyphData]);
 
     const resizeGlyphPane = useCallback((targetLeftSize, commitState = true) => {
-        if (!allotmentReadyRef.current || !allotmentRef.current?.resize) return;
+        if (!sidebarOpen || !allotmentReadyRef.current || !allotmentRef.current?.resize) return;
         const currentSizes = sizesRef.current;
         let totalSize = 0;
         if (Array.isArray(currentSizes) && currentSizes.length === 2) {
             totalSize = currentSizes[0] + currentSizes[1];
         } else if (typeof window !== "undefined") {
-            totalSize = Math.max(window.innerWidth - 160, targetLeftSize + 320);
+            totalSize = Math.max(window.innerWidth, targetLeftSize + 320);
         } else {
             totalSize = targetLeftSize + 320;
         }
@@ -421,7 +423,7 @@ export default function Editor() {
         } catch {
             // Ignore transient resize attempts before Allotment internals are fully ready.
         }
-    }, []);
+    }, [sidebarOpen]);
 
     const animateGlyphPaneResize = useCallback(
         (targetLeftSize) => {
@@ -727,6 +729,7 @@ export default function Editor() {
         // NOTE: Joyride v3 always `.then()`s the result of `step.before`, so
         // every hook must return a thenable; declaring `async` is sufficient.
         const closeBothPanels = async () => {
+            setSidebarOpen(true);
             setSettingsOpen(false);
             setExportOpen(false);
         };
@@ -808,15 +811,8 @@ export default function Editor() {
     }, [setIsSettingsPanelOpen]);
 
     return (
-        <div className="editor-container bg-gray-100">
-            <button
-                className={`settings-toggle-button ${isSettingsPanelOpen ? "active" : ""}`}
-                onClick={() => setIsSettingsPanelOpen(!isSettingsPanelOpen)}
-                data-side-panel-toggle="true"
-            >
-                <img src={slidersIcon} alt="Settings" />
-            </button>
-            {/* <Link to="/playground" className="test-workplace-link">Test Workplace</Link> */}
+        <div className="editor-container">
+            <div className="editor-split">
             <Allotment
                 ref={allotmentRef}
                 defaultSizes={sizes.length > 0 ? sizes : undefined}
@@ -842,15 +838,24 @@ export default function Editor() {
                 }}
             >
                 <Allotment.Pane
-                    preferredSize={GLYPH_PANE_MAX_SIZE}
+                    visible={sidebarOpen}
+                    preferredSize={280}
                     minSize={GLYPH_PANE_MIN_SIZE}
                     maxSize={GLYPH_PANE_MAX_SIZE}
                 >
                     <div
                         data-tutorial-id="editor-glyphs-panel"
                         data-side-panel-keep-open="true"
-                        style={{ width: "100%", height: "100%" }}
+                        className="editor-library"
                     >
+                        <div className="library-brand">
+                            <Link to="/"><img src={brandMark} alt="" />Percent</Link>
+                            <button aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}><SidebarIcon /></button>
+                        </div>
+                        <div className="library-help">
+                            <button onClick={() => tutorialRef.current?.restart()}><img src={lightbulbIcon} alt="" />Tutorial</button>
+                            <button ref={bookButtonRef} onClick={() => setIsAnatomyOverlayOpen(true)}><img src={bookIcon} alt="" />Type Anatomy</button>
+                        </div>
                         <AllGlyphs
                             guideLines={guideLines}
                             glyphData={glyphData}
@@ -868,6 +873,11 @@ export default function Editor() {
                     </div>
                 </Allotment.Pane>
                 <Allotment.Pane>
+                    <Header compact={isSettingsPanelOpen} />
+                    {!sidebarOpen && <button className="editor-reopen" aria-label="Open sidebar" onClick={() => setSidebarOpen(true)}><SidebarIcon /></button>}
+                    {!isSettingsPanelOpen && <button className="settings-toggle-button" onClick={() => setIsSettingsPanelOpen(true)}>
+                        <img src={slidersIcon} alt="Settings" />
+                    </button>}
                     <Allotment vertical={true}>
                         <Allotment.Pane>
                             <div className="relative min-h-full flex bg-white rounded-r-md">
@@ -1049,62 +1059,6 @@ export default function Editor() {
                                         pointerEvents: "none",
                                     }}
                                 />
-                                <SidePanelGroup
-                                    side="right"
-                                    activeIndex={isSettingsPanelOpen ? 0 : null}
-                                    onActiveIndexChange={(index) =>
-                                        setIsSettingsPanelOpen(index !== null)
-                                    }
-                                    closeOnOutsideClick
-                                    panelDataAttrs={{
-                                        "data-tutorial-id": "editor-settings-panel",
-                                    }}
-                                >
-                                    {glyphPanels.length > 0 && (
-                                        <SettingsPanel
-                                            glyphPanels={glyphPanels}
-                                            nodeGroupLinks={nodeGroupLinks}
-                                            setNodeGroupLinks={setNodeGroupLinks}
-                                            seeNodes={seeNodes}
-                                            setSeeNodes={setSeeNodes}
-                                            seePathPoints={effectiveSeePathPoints}
-                                            setSeePathPoints={setSeePathPoints}
-                                            seeGuidelines={seeGuidelines}
-                                            setSeeGuidelines={setSeeGuidelines}
-                                            showAdvanced={showAdvanced}
-                                            setShowAdvanced={setShowAdvanced}
-                                            isBottomPanelVisible={isBottomPanelVisible}
-                                            setBottomPanelVisible={setBottomPanelVisible}
-                                            typeVisualizerViewZoom={workspaceViewZoom}
-                                            setTypeVisualizerViewZoom={setWorkspaceViewZoom}
-                                            onResetGuidelines={() =>
-                                                setGuideLines(DEFAULT_GUIDELINES)
-                                            }
-                                        />
-                                    )}
-                                </SidePanelGroup>
-                                <div
-                                    className="editor-aux-actions"
-                                    aria-label="Editor quick actions"
-                                >
-                                    <button
-                                        type="button"
-                                        className="editor-aux-action-button"
-                                        onClick={() => tutorialRef.current?.restart()}
-                                        aria-label="Replay editor tutorial"
-                                    >
-                                        <img src={lightbulbIcon} alt="Lightbulb" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="editor-aux-action-button"
-                                        ref={bookButtonRef}
-                                        onClick={() => setIsAnatomyOverlayOpen(true)}
-                                        aria-label="Open typeface anatomy reference"
-                                    >
-                                        <img src={bookIcon} alt="Book" />
-                                    </button>
-                                </div>
                             </div>
                         </Allotment.Pane>
                         <Allotment.Pane
@@ -1117,6 +1071,34 @@ export default function Editor() {
                     </Allotment>
                 </Allotment.Pane>
             </Allotment>
+            </div>
+            {isSettingsPanelOpen && (
+                <aside className="editor-inspector" data-tutorial-id="editor-settings-panel">
+                    <button className="inspector-close" aria-label="Close settings" onClick={() => setIsSettingsPanelOpen(false)}>×</button>
+                {glyphPanels.length > 0 && (
+                    <SettingsPanel
+                        glyphPanels={glyphPanels}
+                        nodeGroupLinks={nodeGroupLinks}
+                        setNodeGroupLinks={setNodeGroupLinks}
+                        seeNodes={seeNodes}
+                        setSeeNodes={setSeeNodes}
+                        seePathPoints={effectiveSeePathPoints}
+                        setSeePathPoints={setSeePathPoints}
+                        seeGuidelines={seeGuidelines}
+                        setSeeGuidelines={setSeeGuidelines}
+                        showAdvanced={showAdvanced}
+                        setShowAdvanced={setShowAdvanced}
+                        isBottomPanelVisible={isBottomPanelVisible}
+                        setBottomPanelVisible={setBottomPanelVisible}
+                        typeVisualizerViewZoom={workspaceViewZoom}
+                        setTypeVisualizerViewZoom={setWorkspaceViewZoom}
+                        onResetGuidelines={() =>
+                            setGuideLines(DEFAULT_GUIDELINES)
+                        }
+                    />
+                )}
+                </aside>
+            )}
             <PageTutorial
                 ref={tutorialRef}
                 storageKey="tutorial:editor:seen:v1"
@@ -1129,4 +1111,11 @@ export default function Editor() {
             />
         </div>
     );
+}
+
+function SidebarIcon() {
+    return <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <rect x="2" y="3" width="16" height="14" rx="3" />
+        <path d="M8 3v14" />
+    </svg>;
 }

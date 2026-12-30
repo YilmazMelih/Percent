@@ -1,3 +1,4 @@
+import Chevron from "../../Chevron";
 import React, { useState, useEffect, useRef } from "react";
 import "./BottomPanel.css";
 import FontPreviewRenderer from "./FontPreviewRenderer";
@@ -164,10 +165,12 @@ const BottomPanel = ({ glyphData, guideLines }) => {
                     />
                     {/* The button simply toggles the dropdown state */}
                     <button
+                        aria-label="Preview text presets"
+                        aria-expanded={isDropdownOpen}
                         className="dropdown-toggle"
                         onClick={() => setDropdownOpen(!isDropdownOpen)}
                     >
-                        ▼
+                        <Chevron />
                     </button>
                     {isDropdownOpen && (
                         <ul className="options-dropdown">

@@ -114,16 +114,16 @@ function SettingsPanelBody({
                         background:
                             linear-gradient(
                                 to right,
-                                #beff00 0%,
-                                #beff00 var(--slider-progress, 50%),
+                                var(--slider-fill, #beff00) 0%,
+                                var(--slider-fill, #beff00) var(--slider-progress, 50%),
                                 transparent var(--slider-progress, 50%),
                                 transparent 100%
                             )
-                            center / 100% 6px no-repeat,
+                            center / 100% var(--slider-weight, 6px) no-repeat,
                             linear-gradient(
                                 to right,
-                                rgba(190, 255, 0, 0.2) 0%,
-                                rgba(190, 255, 0, 0.2) 100%
+                                var(--slider-track, rgba(190, 255, 0, 0.2)) 0%,
+                                var(--slider-track, rgba(190, 255, 0, 0.2)) 100%
                             )
                             center / 100% 2px no-repeat;
                         outline: none;
@@ -140,17 +140,17 @@ function SettingsPanelBody({
                         height: 16px;
                         border-radius: 999px;
                         border: none;
-                        background: #beff00;
+                        background: var(--slider-fill, #beff00);
                         margin-top: 0;
                         transition: transform 120ms ease, box-shadow 120ms ease;
-                        box-shadow: 0 0 0 0 rgba(190, 255, 0, 0.45);
+                        box-shadow: 0 0 0 0 rgba(var(--slider-rgb, 190, 255, 0), 0.45);
                     }
                     .settings-zoom-slider:active::-webkit-slider-thumb {
                         transform: scale(1.12);
-                        box-shadow: 0 0 0 5px rgba(190, 255, 0, 0.35);
+                        box-shadow: 0 0 0 5px rgba(var(--slider-rgb, 190, 255, 0), 0.35);
                     }
                     .settings-zoom-slider:focus-visible::-webkit-slider-thumb {
-                        box-shadow: 0 0 0 4px rgba(190, 255, 0, 0.3);
+                        box-shadow: 0 0 0 4px rgba(var(--slider-rgb, 190, 255, 0), 0.3);
                     }
                     .settings-zoom-slider::-moz-range-track {
                         height: 16px;
@@ -162,23 +162,23 @@ function SettingsPanelBody({
                         height: 6px;
                         border: none;
                         border-radius: 999px;
-                        background: #beff00;
+                        background: var(--slider-fill, #beff00);
                     }
                     .settings-zoom-slider::-moz-range-thumb {
                         width: 16px;
                         height: 16px;
                         border-radius: 999px;
                         border: none;
-                        background: #beff00;
+                        background: var(--slider-fill, #beff00);
                         transition: transform 120ms ease, box-shadow 120ms ease;
-                        box-shadow: 0 0 0 0 rgba(190, 255, 0, 0.45);
+                        box-shadow: 0 0 0 0 rgba(var(--slider-rgb, 190, 255, 0), 0.45);
                     }
                     .settings-zoom-slider:active::-moz-range-thumb {
                         transform: scale(1.12);
-                        box-shadow: 0 0 0 5px rgba(190, 255, 0, 0.35);
+                        box-shadow: 0 0 0 5px rgba(var(--slider-rgb, 190, 255, 0), 0.35);
                     }
                     .settings-zoom-slider:focus-visible::-moz-range-thumb {
-                        box-shadow: 0 0 0 4px rgba(190, 255, 0, 0.3);
+                        box-shadow: 0 0 0 4px rgba(var(--slider-rgb, 190, 255, 0), 0.3);
                     }
                 `}
             </style>
@@ -206,7 +206,7 @@ function SettingsPanelBody({
                         <label
                             key={tool.label}
                             className="mx-2 px-3 py-2 rounded-md flex items-center justify-between cursor-pointer"
-                            style={{ backgroundColor: "#5c199d" }}
+                            style={{ backgroundColor: "var(--panel-surface, #5c199d)" }}
                         >
                             <span className="text-white text-base font-medium">{tool.label}</span>
                             <input
@@ -286,8 +286,8 @@ function SettingsPanelBody({
                             </button>
                             {isOpen && (
                                 <div
-                                    className="mx-2 mt-2 rounded-md px-3 py-3"
-                                    style={{ backgroundColor: "#5c199d" }}
+                                    className="glyph-controls mx-2 mt-2 rounded-md px-3 py-3"
+                                    style={{ backgroundColor: "var(--panel-surface, #5c199d)" }}
                                 >
                                     <SliderPanel
                                         showLockButton={false}
@@ -398,8 +398,8 @@ function SettingsPanelBody({
                     </button>
                     {openGlyphDropdowns.glyphSingle && (
                         <div
-                            className="mx-2 mt-2 rounded-md px-3 py-3"
-                            style={{ backgroundColor: "#5c199d" }}
+                            className="glyph-controls mx-2 mt-2 rounded-md px-3 py-3"
+                            style={{ backgroundColor: "var(--panel-surface, #5c199d)" }}
                         >
                             <SliderPanel
                                 showLockButton={false}
@@ -458,7 +458,7 @@ function SettingsPanelBody({
                         type="button"
                         onClick={onResetGuidelines}
                         className="mx-2 px-3 py-2 rounded-md flex items-center justify-between"
-                        style={{ backgroundColor: "#5c199d" }}
+                        style={{ backgroundColor: "var(--panel-surface, #5c199d)" }}
                     >
                         <span className="text-white text-base font-medium">Reset Guidelines</span>
                     </button>
@@ -467,7 +467,7 @@ function SettingsPanelBody({
                     type="button"
                     onClick={() => setBottomPanelVisible(!isBottomPanelVisible)}
                     className="mx-2 px-3 py-2 rounded-md flex items-center justify-between cursor-pointer"
-                    style={{ backgroundColor: "#5c199d" }}
+                    style={{ backgroundColor: "var(--panel-surface, #5c199d)" }}
                     aria-pressed={isBottomPanelVisible}
                 >
                     <span className="text-white text-base font-medium">Display Mode</span>

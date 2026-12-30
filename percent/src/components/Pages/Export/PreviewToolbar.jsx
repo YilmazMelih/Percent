@@ -1,3 +1,4 @@
+import Chevron from "../../Chevron";
 
 import React, { useState, useRef, useEffect } from 'react';
 import './PreviewToolbar.css';
@@ -45,8 +46,8 @@ const PreviewToolbar = ({ mode, setMode, fontSize, setFontSize, text, setText })
             onChange={(e) => setText(e.target.value)} 
             className="preview-text-input"
           />
-          <button onClick={() => setDropdownOpen(!isDropdownOpen)} className={`dropdown-button ${isDropdownOpen ? 'active' : ''}`}>
-            ▼
+          <button aria-label="Preview text presets" aria-expanded={isDropdownOpen} onClick={() => setDropdownOpen(!isDropdownOpen)} className={`dropdown-button ${isDropdownOpen ? 'active' : ''}`}>
+            <Chevron />
           </button>
         </div>
         {isDropdownOpen && (

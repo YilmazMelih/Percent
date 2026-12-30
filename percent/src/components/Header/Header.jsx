@@ -1,3 +1,4 @@
+import Chevron from "../Chevron";
 import { Link, useLocation } from "react-router-dom";
 import React, { useState, useEffect, useRef } from "react";
 import "./Header.css";
@@ -12,7 +13,9 @@ import ExportPage from "../Pages/Export/Export";
 
 const HEADER_HOME_TO_APP_ANIM_FLAG = "percent:playHeaderHomeTransition";
 
-function Header() {
+function Header({ compact = false }) {
+    const [showLinks, setShowLinks] = useState(false);
+    useEffect(() => { setShowLinks(false); }, [compact]);
     const location = useLocation();
     const isHomePage = location.pathname === "/";
     const [isBarLoaded, setIsBarLoaded] = useState(() => (isHomePage ? false : true));
@@ -92,6 +95,7 @@ function Header() {
         }
     };
 
+    const collapsed = compact && !showLinks && !isExportPanelOpen;
     return (
         <header className={`header${isExportPanelOpen ? " export-overlay-active" : ""}`}>
             <div className="header-brand">
@@ -104,7 +108,11 @@ function Header() {
                      <img src={logoSrc} alt="Logo" className="header-logo" />
                  </Link>
             </div>
-            <nav className="header-nav">
+            <nav className="header-nav" onBlur={e => {
+                if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setShowLinks(false);
+            }} onKeyDown={e => {
+                if (e.key === "Escape") setShowLinks(false);
+            }}>
                 {isHomePage ? (
                     <Link
                         to="/system"
@@ -128,7 +136,7 @@ function Header() {
                         <div
                             ref={navContainerRef}
                             data-tutorial-id="editor-export-panel"
-                            className={`classroom-nav-container ${isBarLoaded ? "loaded" : ""} ${isExportPanelOpen ? "expanded" : ""}`}
+                            className={`classroom-nav-container ${collapsed ? "nav-compact" : ""} ${isBarLoaded ? "loaded" : ""} ${isExportPanelOpen ? "expanded" : ""}`}
                             onTransitionEnd={(event) => {
                                 if (
                                     event.target === navContainerRef.current &&
@@ -139,7 +147,11 @@ function Header() {
                                 }
                             }}
                         >
-                            <div className="classroom-nav-main">
+                            {collapsed && <button className="editor-expand-nav" onClick={() => setShowLinks(true)}>
+                                Editor
+                                <Chevron />
+                            </button>}
+                            <div className="classroom-nav-main" hidden={collapsed}>
                                 <span className="start-text">Start</span>
                                 <div className="classroom-links">
                                     <Link

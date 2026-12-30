@@ -143,6 +143,7 @@ export default function TypeVisualizerWorkspace({
     const [manualPanActive, setManualPanActive] = useState(false);
     const svgRef = useRef(null);
     const [svgViewportAspect, setSvgViewportAspect] = useState(5 / 3);
+    const [viewportWidth, setViewportWidth] = useState(660);
     /**
      * DOM node of the SVG-tree top layer used to render active-node percent badges
      * above every glyph and node downstream. Stored as state (via callback ref) so
@@ -180,6 +181,7 @@ export default function TypeVisualizerWorkspace({
             const rect = svg.getBoundingClientRect();
             if (rect.width > 0 && rect.height > 0) {
                 setSvgViewportAspect(rect.width / rect.height);
+                setViewportWidth(rect.width);
             }
         };
 
@@ -405,6 +407,7 @@ export default function TypeVisualizerWorkspace({
     // may be visible horizontally when the viewport is narrower than the viewBox ratio.
     // Use this effective visible width for all horizontal clamp/pan math.
     const visibleWorldWidth = Math.min(viewWidth, viewHeight * svgViewportAspect);
+    const unitsPerPixel = visibleWorldWidth / viewportWidth;
     const viewRightNum = viewLeftNum + visibleWorldWidth;
     const singleGlyphCenterX = Math.max(0, (lineEndX - RIGHT_SPACING) / 2);
     const singleGlyphGuidelineStartX = singleGlyphCenterX - viewBaseWidth / 2;
@@ -415,7 +418,8 @@ export default function TypeVisualizerWorkspace({
     const guideLineEndX = centerSingleGlyph
         ? singleGlyphGuidelineEndX
         : viewRightNum + guidelineLineOverhang;
-    const guideLineLabelX = centerSingleGlyph ? singleGlyphGuidelineStartX : guidelineLabelX;
+    // Keep labels inside the visible canvas when zooming or panning.
+    const guideLineLabelX = Math.max(guideLineStartX, viewLeftNum) + 10;
 
     /** Keep the ascender–descender band in the vertical middle of the view as `viewHeight` changes. */
     const viewVerticalCenterY = useMemo(
@@ -560,7 +564,7 @@ export default function TypeVisualizerWorkspace({
                 width: compactMode
                     ? `min(90vw, ${compactMaxWidth}px)`
                     : `min(95vw, ${expandedMaxWidth}px)`,
-                maxWidth: compactMode ? `${compactMaxWidth}px` : `${expandedMaxWidth}px`,
+                maxWidth: "100%",
             }}
         >
             <svg
@@ -591,8 +595,8 @@ export default function TypeVisualizerWorkspace({
                             >
                                 <text
                                     x={guideLineLabelX}
-                                    y={guideLines[key] - 8}
-                                    fontSize="16"
+                                    y={guideLines[key] - 6 * unitsPerPixel}
+                                    fontSize={12 * unitsPerPixel}
                                     fill="#7020BF"
                                     stroke="none"
                                 >

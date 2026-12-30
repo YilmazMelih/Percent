@@ -67,6 +67,16 @@
     gap: 2rem;
 }
 
+.system-bottom-bar-link:focus {
+    outline: none;
+}
+
+.system-bottom-bar-nav .system-bottom-bar-link:focus-visible {
+    background-color: #f1e9fb;
+    border-radius: 6px;
+    color: #60209f;
+}
+
 .system-bottom-bar-link {
     color: #c8c8c8;
     text-decoration: none;

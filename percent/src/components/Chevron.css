@@ -1,0 +1,20 @@
+.bottom-panel-container .dropdown-toggle,
+.preview-toolbar .dropdown-button {
+    display: grid;
+    place-items: center;
+    outline: none;
+}
+
+:is(.bottom-panel-container, .preview-toolbar) button[aria-expanded] svg {
+    transition: transform 160ms ease;
+}
+
+:is(.bottom-panel-container, .preview-toolbar) button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+:is(.bottom-panel-container, .preview-toolbar) button[aria-expanded]:focus-visible,
+:is(.bottom-panel-container, .preview-toolbar) .preview-text-input:focus {
+    outline: none;
+    box-shadow: inset 0 -2px #7020bf;
+}
