@@ -1,275 +1,203 @@
-import { useMemo, useState, useRef } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { buildOpenTypeFont } from "../EditorPage/exportGlyphBasePath";
 import { getHydratedExportPayload } from "./fontData";
 import "./PreviewToolbar.css";
 
-const layouts = [
-    { word: "Groove", motion: "slide", width: 330, height: 100 },
-    { word: "wave", motion: "wave", width: 108, height: 28 },
-    { word: "Scale", motion: "scale", width: 294, height: 92 },
-    { word: "Solo", motion: "solo", width: 212, height: 82 },
-    { word: "Orbit", motion: "orbit", width: 168, height: 44 },
-    { word: "Folio", motion: "folio", width: 168, height: 52 },
-    { word: "Slant", motion: "slant", width: 328, height: 90 },
-    { word: "Offset", motion: "offset", width: 284, height: 92 },
-    { word: "Mirror", motion: "mirror", width: 316, height: 92 },
-    { word: "Bloom", motion: "flip", width: 334, height: 114 },
-    { word: "Motion", motion: "scroll", width: 158, height: 68 },
-    { word: "RHYTHM", motion: "slide", width: 224, height: 58 },
-    { word: "Offbeat", motion: "flip", width: 206, height: 58 },
-];
+const layouts = ["Display", "Editorial", "Specimen", "Rhythm", "Orbit", "Contrast"];
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const defaultWord = "Forma";
 
-function offsets(radius) {
-    return Array.from({ length: radius * 2 + 1 }, (_, i) => i - radius);
-}
-
-function initialOutline(font, letter) {
-    const glyph = font.getPath(letter, 0, 0, font.unitsPerEm);
-    const { x1, x2, y1, y2 } = glyph.getBoundingBox();
-    const scale = Math.min(430 / (x2 - x1), 365 / (y2 - y1));
+// Measure the actual ink, including edited ascenders and overshoots.
+function outlines(font, text) {
+    // The generated font contains letters only. Advance spaces without a glyph lookup.
+    const paths = [];
+    let cursor = 0;
+    for (const ch of text) {
+        if (ch === " ") {
+            cursor += font.unitsPerEm * .32;
+            continue;
+        }
+        const glyph = font.charToGlyph(ch);
+        paths.push(glyph.getPath(cursor, 0, font.unitsPerEm));
+        cursor += glyph.advanceWidth;
+    }
+    const boxes = paths.map(path => path.getBoundingBox());
+    const left = Math.min(...boxes.map(b => b.x1));
+    const right = Math.max(...boxes.map(b => b.x2));
+    const top = Math.min(...boxes.map(b => b.y1));
+    const bottom = Math.max(...boxes.map(b => b.y2));
     return {
-        d: glyph.toPathData(3),
-        transform: `scale(${scale}) translate(${-(x1+x2)/2} ${-(y1+y2)/2})`,
+        width: right - left, height: bottom - top,
+        letters: paths.map((path, i) => ({
+            d: path.toPathData(3),
+            center: (boxes[i].x1 + boxes[i].x2 - left - right) / 2,
+        })),
+        origin: `translate(${-(left+right)/2} ${-(top+bottom)/2})`,
     };
 }
 
-function getOutlines(font, word, layout) {
-    if (!font || !word) return null;
-    const options = { kerning: false };
-    try {
-        const path = font.getPath(word, 0, 0, font.unitsPerEm, options);
-        if (!path || typeof path.getBoundingBox !== 'function') return null;
-        
-        const { x1, x2, y1, y2 } = path.getBoundingBox();
-        if (x2 <= x1 || y2 <= y1) return null;
-        
-        const scale = Math.min(layout.width / (x2 - x1), layout.height / (y2 - y1));
-        const width = (x2 - x1) * scale;
-        const height = (y2 - y1) * scale;
-        const scroll = layout.motion === "scroll";
-        const pitch = Math.max(26, height + (layout.motion === "mirror" ? 18 : 10));
-        const step = width + 18;
-
-        return {
-            d: path.toPathData(3),
-            initial: layout.motion === "folio" ? initialOutline(font, word[0]) : null,
-            orbit: layout.motion === "orbit" ? font.getPaths(word, 0, 0, font.unitsPerEm, options)
-                .filter(glyph => glyph.commands.length)
-                .map(glyph => {
-                    const box = glyph.getBoundingBox();
-                    const center = (box.x1 + box.x2) / 2;
-                    return {
-                        d: glyph.toPathData(3),
-                        angle: (center - (x1 + x2) / 2) * scale * 180 / (140 * Math.PI),
-                        transform: `scale(${scale}) translate(${-center} ${-(y1+y2)/2})`,
-                    };
-                }) : null,
-            letters: layout.motion === "solo"
-                ? font.getPaths(word, 0, 0, font.unitsPerEm, options)
-                    .filter(glyph => glyph.commands.length)
-                    .map(glyph => glyph.toPathData(3))
-                : null,
-            width, height,
-            transform: `scale(${scale}) translate(${-(x1+x2)/2} ${-(y1+y2)/2})`,
-            step, pitch,
-            rows: offsets(Math.ceil(240 / pitch) + (scroll ? 2 : 0)),
-            columns: offsets(Math.ceil(250 / step)),
-        };
-    } catch (e) {
-        console.error("PreviewToolbar: getOutlines failed", e);
-        return null;
-    }
+function fit(run, width, height) {
+    return Math.min(width / run.width, height / run.height);
 }
 
-function WaveProof({ art }) {
-    const pitch = art.height + 15;
-    return offsets(Math.ceil(250 / pitch)).map(row => (
-        <g key={row} transform={`translate(180 ${240 + row * pitch})`}>
-            {[-1, 0, 1].map(col => (
-                <g key={col} transform={`translate(${col * 120} 0)`}>
-                    <g className="proof-word" style={{ "--phase": -(3 + col / 3 + row * .12) + "s" }}>
-                        <path d={art.d} transform={art.transform} />
-                    </g>
+function Line({ run, x = 180, y, width = 312, height, align = 0, track = false }) {
+    const scale = fit(run, width, height);
+    const center = x + align * (width - run.width * scale) / 2;
+    return (
+        <g transform={`translate(${center} ${y})`}>
+            {run.letters.map(({ d }, i) => (
+                <g key={i} className={track ? "proof-track" : undefined}
+                    style={track ? { "--spread": run.letters.length === 1 ? 0 : i / (run.letters.length - 1) - .5 } : undefined}>
+                    <path d={d} transform={`scale(${scale}) ${run.origin}`} />
                 </g>
             ))}
         </g>
-    ));
+    );
 }
 
-function followPointer(event, motion) {
+function Composition({ font, word, layout }) {
+    const id = useId();
+    const run = outlines(font, word);
+    const initial = word[0];
+    switch (layout) {
+        case "Display":
+            return <g className="proof-display">
+                <Line run={run} y={240} width={260} height={210} track />
+            </g>;
+        case "Editorial":
+            return <>
+                <g className="proof-lead">
+                    <Line run={outlines(font, initial)} x={128} y={145} width={208} height={242} align={-1} />
+                </g>
+                <Line run={run} y={342} height={82} align={-1} />
+                {["The shape of a letter", "The rhythm of a word"].map((line, i) =>
+                    <Line key={line} run={outlines(font, line)} x={253} y={430+i*18} width={166} height={14} align={-1} />)}
+            </>;
+        case "Specimen": {
+            const pairs = Array.from(new Set(word.toUpperCase().replaceAll(" ", "") + alphabet)).slice(0, 8);
+            const lines = [alphabet.slice(0,13), alphabet.slice(13), alphabet.slice(0,13).toLowerCase(), alphabet.slice(13).toLowerCase()];
+            return <>
+                {pairs.map((letter, i) => (
+                    <g key={letter} className="proof-pair" style={{ "--slot": i }}>
+                        <Line run={outlines(font, letter + letter.toLowerCase())} y={111} height={166} align={-1} />
+                    </g>
+                ))}
+                <Line run={run} y={259} height={65} align={-1} />
+                {lines.map((line,i) => <Line key={line} run={outlines(font,line)} y={342+i*33} height={26} align={-1} />)}
+            </>;
+        }
+        case "Rhythm":
+            return Array.from({ length: 9 }, (_, i) => (
+                <g key={i} className="proof-beat" style={{ "--direction": i % 2 ? 1 : -1, "--row": i }}>
+                    <Line run={run} y={44+i*49} width={266} height={40} align={i%2 ? 1 : -1} />
+                </g>
+            ));
+        case "Orbit": {
+            const ring = outlines(font, alphabet);
+            const radius = 118;
+            const circumference = 2 * Math.PI * radius;
+            const scale = fit(ring, circumference * .91, 28);
+            const gap = (circumference - ring.width * scale) / ring.letters.length;
+            const start = ring.letters[0].center;
+            return <g transform="translate(180 240) rotate(-18)">
+                <g className="proof-ring">
+                    {ring.letters.map(({d,center}, i) => {
+                        const angle = ((center - start) * scale + i * gap) * 360 / circumference;
+                        return <g key={alphabet[i]} transform={`rotate(${angle}) translate(0 ${-radius})`}>
+                            <g className="proof-orbit-letter">
+                                <path d={d} transform={`scale(${scale}) translate(${-center} 0) ${ring.origin}`} />
+                            </g>
+                        </g>;
+                    })}
+                </g>
+            </g>;
+        }
+        case "Contrast":
+            return <>
+                <defs>
+                    <g id={id}>
+                        <rect x="-4" y="-4" width="368" height="488" fill="currentColor" />
+                        <Line run={outlines(font, initial)} y={147} width={452} height={398} />
+                        <Line run={run} y={414} height={80} align={1} />
+                    </g>
+                    <clipPath id={id+"-mask"}><rect className="proof-mask" x="-4" y="-4" width="368" height="488" /></clipPath>
+                </defs>
+                <use href={"#"+id} color="white" fill="black" />
+                <use href={"#"+id} color="black" fill="white" clipPath={`url(#${id}-mask)`} />
+            </>;
+    }
+}
+
+function followPointer(event, layout) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const svg = event.currentTarget;
     const bounds = svg.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width;
-    if (motion !== "scroll" && motion !== "orbit") {
-        svg.style.setProperty("--position", Math.max(0, Math.min(1, x)));
-        return;
+    const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    svg.style.setProperty("--x", x);
+    svg.style.setProperty("--y", y);
+    if (layout === "Specimen") {
+        svg.style.setProperty("--pair", Math.min(7, Math.floor(x * 8)));
     }
-    const y = (event.clientY - bounds.top) / bounds.height * 2 - 1;
-    if (motion === "orbit") {
-        const dx = x - .5;
-        const dy = y * bounds.height / (2 * bounds.width);
+    if (layout === "Rhythm") {
+        svg.style.setProperty("--focus-row", (y * 480 - 44) / 49);
+    }
+    if (layout === "Orbit") {
+        const dx = event.clientX - bounds.left - bounds.width/2;
+        const dy = event.clientY - bounds.top - bounds.height/2;
         const distance = Math.hypot(dx, dy);
-        if (distance > .03) {
-            const previous = parseFloat(svg.style.getPropertyValue("--angle")) || 0;
-            const delta = Math.atan2(dy, dx) + Math.PI / 2 - previous;
-            const angle = previous + Math.atan2(Math.sin(delta), Math.cos(delta));
-            svg.style.setProperty("--angle", angle + "rad");
-        }
-        svg.style.setProperty("--radius", .66 + Math.min(distance * .8, .34));
-        return;
+        svg.style.setProperty("--orbit-offset", -32 * Math.min(1, distance * 2 / bounds.width) + "px");
+        if (distance < 10) return;
+        const previous = parseFloat(svg.style.getPropertyValue("--angle")) || 0;
+        const delta = Math.atan2(dy,dx) + Math.PI/2 - previous;
+        svg.style.setProperty("--angle", previous + Math.atan2(Math.sin(delta),Math.cos(delta)) + "rad");
     }
-    svg.style.setProperty("--left-shift", y * (1.45 - x));
-    svg.style.setProperty("--right-shift", -y * (.45 + x));
-}
-
-function resetMotion(event) {
-    event.currentTarget.style.removeProperty("--radius");
-    event.currentTarget.style.removeProperty("--position");
-    event.currentTarget.style.removeProperty("--left-shift");
-    event.currentTarget.style.removeProperty("--right-shift");
-}
-
-function Proof({ art, motion }) {
-    if (motion === "folio") {
-        return <>
-            <svg width="360" height="368" overflow="hidden">
-                <g transform="translate(180 160)">
-                    <g className="proof-initial">
-                        <path d={art.initial.d} transform={art.initial.transform} />
-                    </g>
-                </g>
-            </svg>
-            <path d={art.d} transform={`translate(${334-art.width/2} 430) ${art.transform}`} />
-        </>;
-    }
-    if (motion === "slant") {
-        return <g transform="translate(180 240) rotate(-32)">
-            {[-2,-1,0,1,2].map(row => (
-                <g key={row} transform={`translate(0 ${row * (art.height + 10)})`}>
-                    <g className="proof-band" style={{ "--direction": row % 2 ? -1 : 1 }}>
-                        {[-1,0,1].map(col => (
-                            <path key={col} d={art.d} className={row ? "proof-outline" : undefined}
-                                transform={`translate(${col * art.step} 0) ${art.transform}`} />
-                        ))}
-                    </g>
-                </g>
-            ))}
-        </g>;
-    }
-    if (motion === "offset") {
-        return [-1,0,1].map(row => (
-            <g key={row} transform={`translate(0 ${240 + row * (art.height + 28)})`}>
-                {row === 0 ? <path d={art.d} transform={`translate(180 0) ${art.transform}`} /> : [-1,1].map(half => (
-                    <svg key={half} y={half < 0 ? -46 : 0} width="360" height="46" overflow="hidden">
-                        <g transform={`translate(180 ${half < 0 ? 46 : 0})`}>
-                            <g className="proof-slice" style={{ "--direction": half * row }}>
-                                <path d={art.d} transform={art.transform} />
-                            </g>
-                        </g>
-                    </svg>
-                ))}
-            </g>
-        ));
-    }
-    if (motion === "orbit") {
-        return <g transform="translate(180 240)">
-            <g className="proof-orbit">
-                {[0, 90, 180, 270].map(angle => (
-                    <g key={angle} transform={`rotate(${angle})`}>
-                        {art.orbit.map((glyph, i) => (
-                            <path key={i} d={glyph.d}
-                                transform={`rotate(${glyph.angle}) translate(0 -140) ${glyph.transform}`} />
-                        ))}
-                    </g>
-                ))}
-            </g>
-            <g className="proof-core"><path d={art.d} transform={art.transform} /></g>
-        </g>;
-    }
-    if (motion === "solo") {
-        return <g transform="translate(180 240)">
-            {art.letters.map((d, i) => (
-                <g key={i} className="proof-jump" style={{ "--delay": i * 115 + "ms" }}>
-                    <path d={d} transform={art.transform} />
-                </g>
-            ))}
-        </g>;
-    }
-    if (motion === "scale") {
-        return [148, 240, 332].map((y, i) => (
-            <g key={y} transform={`translate(33 ${y})`}>
-                <g className="proof-size">
-                    <path d={art.d} transform={`translate(${art.width / 2} 0) ${art.transform}`} />
-                </g>
-            </g>
-        ));
-    }
-    if (motion === "wave") return <WaveProof art={art} />;
-    return art.columns.map(col => {
-        const reverse = Math.abs(col) % 2;
-        const scroll = motion === "scroll";
-        const x = 180 + (col + (scroll ? .5 : 0)) * art.step;
-        return (
-            <g key={col} transform={`translate(${x} 240)`}>
-                <g className="proof-column" style={scroll ? { "--pitch": art.pitch + "px", "--shift": reverse ? "var(--left-shift, 0)" : "var(--right-shift, 0)" } : undefined}>
-                    {art.rows.map(row => {
-                        const drift = Math.sign(row) * (Math.abs(row) % 2 ? 62 : -32);
-                        const y = (row + (scroll && reverse ? .5 : 0)) * art.pitch;
-                        return (
-                            <g key={row} transform={`translate(0 ${y})`}>
-                                <g className="proof-row" style={{ "--drift": drift + "px", "--delay": (row+art.rows.length)*-95 + "ms" }}>
-                                    <path d={art.d} transform={art.transform} />
-                                </g>
-                            </g>
-                        );
-                    })}
-                </g>
-            </g>
-        );
-    });
 }
 
 export default function PreviewToolbar({ isExpanded }) {
     const [index, setIndex] = useState(0);
-    const [samples, setSamples] = useState(() => layouts.map(layout => layout.word));
+    const [text, setText] = useState(defaultWord);
     const field = useRef(null);
     const font = useMemo(() => {
+        if (isExpanded === false) return null;
         try {
             const data = getHydratedExportPayload();
-            if (!data) return null;
-            return buildOpenTypeFont(data.hydratedGlyphData, data.glyphKeys, data.guideLines);
-        } catch (e) {
-            console.error("PreviewToolbar: Failed to build font", e);
+            return data && buildOpenTypeFont(data.hydratedGlyphData, data.glyphKeys, data.guideLines);
+        } catch (error) {
+            console.error("Unable to build preview font", error);
             return null;
         }
-    }, [isExpanded]); // Update font when the panel expands to ensure fresh data
+    }, [isExpanded]);
     const layout = layouts[index];
-    const word = samples[index].trim() || layout.word;
-    const art = useMemo(() => font && getOutlines(font, word, layout), [font, word, layout]);
-    const tracksPointer = ["scroll", "scale", "orbit", "folio", "slant", "offset"].includes(layout.motion);
+    const word = text.trim() || defaultWord;
     const cycle = delta => setIndex(current => (current + delta + layouts.length) % layouts.length);
 
     return (
         <section className="export-proof">
             <div className="proof-controls">
                 <label htmlFor="proof-word">Preview</label>
-                <button aria-label="Previous word" onClick={() => cycle(-1)}>←</button>
-                <input ref={field} id="proof-word" value={samples[index]} placeholder={layout.word} maxLength={14}
-                    onFocus={e => e.target.select()}
-                    onChange={e => {
-                        const value = e.target.value.replace(/[^a-zA-Z ]/g, "");
-                        setSamples(prev => prev.map((sample, i) => i === index ? value : sample));
-                    }} />
-                <button aria-label="Next word" onClick={() => cycle(1)}>→</button>
+                <button aria-label="Previous layout" onClick={() => cycle(-1)}>←</button>
+                <span aria-live="polite">{layout}</span>
+                <button aria-label="Next layout" onClick={() => cycle(1)}>→</button>
             </div>
-            {art ? <svg key={index} className="proof-art" data-motion={layout.motion} viewBox="0 0 360 480"
-                onPointerMove={tracksPointer ? e => followPointer(e, layout.motion) : undefined}
-                onPointerLeave={tracksPointer ? resetMotion : undefined}
-                onPointerCancel={tracksPointer ? resetMotion : undefined}
-                aria-label={word} role="img" onClick={() => field.current.focus()}>
-                <Proof art={art} motion={layout.motion} />
+            {font ? <svg key={layout+word} className="proof-art" viewBox="0 0 360 480"
+                role="img" data-layout={layout} aria-label={layout+" — "+(layout === "Orbit" ? alphabet : word)}
+                onPointerEnter={event => followPointer(event, layout)}
+                onPointerMove={event => followPointer(event, layout)}
+                onPointerCancel={event => event.currentTarget.removeAttribute("style")}
+                onPointerLeave={event => event.currentTarget.removeAttribute("style")}
+                onClick={() => field.current?.focus()}>
+                <Composition font={font} word={word} layout={layout} />
             </svg> : <p>Preview unavailable</p>}
+            <div className="proof-footer">
+                {layout === "Orbit" ? <span className="proof-alphabet">A–Z</span> : <input ref={field} id="proof-word" aria-label="Sample text" value={text} placeholder={defaultWord} maxLength={14}
+                    onFocus={e => e.target.select()}
+                    onChange={e => setText(e.target.value.replace(/[^a-zA-Z ]/g, ""))} />}
+                <div role="group" aria-label="Preview layouts">
+                    {layouts.map((name,i) => <button key={name} title={name} aria-label={name}
+                        aria-pressed={index===i} onClick={() => setIndex(i)} />)}
+                </div>
+            </div>
         </section>
     );
 }
