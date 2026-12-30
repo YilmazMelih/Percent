@@ -1,170 +1,76 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import UserGlyphWord from "./UserGlyphWord";
+import Chevron from "../../Chevron";
+import InteractiveBackground from "../../InteractiveBackground/InteractiveBackground";
 import "./Home.css";
 
-import InteractiveBackground from "../../InteractiveBackground/InteractiveBackground";
-import imgArrowDown from "../../../assets/images/arrow-down.svg";
-import arrowUp from "../../../assets/images/arrow-up.svg";
-import imgGroup55 from "../../../assets/images/Group 55.png";
-import UserGlyphWord from "./UserGlyphWord";
+const steps = [
+    ["Shape", "Drag a circle to change the weight of a stroke.", "Aa"],
+    ["Connect", "Move one circle to reshape a family of letters.", "FTPL"],
+    ["Export", "Preview your typeface at different sizes, then export an OpenType font file (.otf)."],
+];
 
-const HEADER_HOME_TO_APP_ANIM_FLAG = "percent:playHeaderHomeTransition";
-const isSafariBrowser = () => {
-    if (typeof window === "undefined") return false;
-    const ua = window.navigator.userAgent;
-    const isSafari = /Safari/i.test(ua);
-    const isOtherWebkitBrowser = /Chrome|CriOS|Chromium|Edg|OPR|FxiOS|Firefox|Android/i.test(ua);
-    return isSafari && !isOtherWebkitBrowser;
-};
-const isMobileDevice = () => {
-    if (typeof window === "undefined") return false;
-    const ua = window.navigator.userAgent;
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-};
-
-const Home = () => {
-    const [heroRect, setHeroRect] = useState(null);
-    const [showScrollButton, setShowScrollButton] = useState(false);
-    const [shouldShowInteractiveBackground, setShouldShowInteractiveBackground] = useState(true);
-    const navigate = useNavigate();
-    const letsGoButtonRef = useRef(null);
-
-    useEffect(() => {
-        setShouldShowInteractiveBackground(!isSafariBrowser() && !isMobileDevice());
-    }, []);
-
-    useEffect(() => {
-        const heroElement = document.getElementById("hero-title");
-        if (!heroElement) return undefined;
-        const updateRect = () => setHeroRect(heroElement.getBoundingClientRect());
-        updateRect();
-        const observer = new ResizeObserver(updateRect);
-        observer.observe(heroElement);
-        window.addEventListener("resize", updateRect);
-        return () => {
-            observer.disconnect();
-            window.removeEventListener("resize", updateRect);
-        };
-    }, []);
-
-    useEffect(() => {
-        const checkScrollBottom = () => {
-            if (
-                window.innerHeight + window.scrollY >=
-                document.documentElement.scrollHeight - 100
-            ) {
-                setShowScrollButton(true);
-            } else {
-                setShowScrollButton(false);
-            }
-        };
-
-        window.addEventListener("scroll", checkScrollBottom);
-        return () => {
-            window.removeEventListener("scroll", checkScrollBottom);
-        };
-    }, []);
-
-    useEffect(() => {
-        const button = letsGoButtonRef.current;
-        if (!button) return;
-
-        const jumpInterval = setInterval(() => {
-            if (button && !button.classList.contains("jumping")) {
-                if (Math.random() < 0.4) {
-                    // Increased probability
-                    button.classList.add("jumping");
-                    setTimeout(() => {
-                        button.classList.remove("jumping");
-                    }, 500);
-                }
-            }
-        }, 1000); // Decreased interval
-
-        return () => clearInterval(jumpInterval);
-    }, []);
-
-    const handleScrollTopAndNavigate = (e) => {
-        e.preventDefault();
-        window.sessionStorage.setItem(HEADER_HOME_TO_APP_ANIM_FLAG, "1");
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth",
-        });
-
-        setTimeout(() => {
-            navigate("/system");
-        }, 500);
-    };
-
+function ExportSample() {
     return (
-        <div className="home-container">
-            {shouldShowInteractiveBackground && <InteractiveBackground heroRect={heroRect} />}
-
-            {/* Hero Section */}
-            <section className="hero-section">
-                <div id="hero-title" className="hero-title">
-                    <UserGlyphWord
-                        text="Percent"
-                        width="clamp(18rem, 78vw, 72rem)"
-                        height={300}
-                        scale={1}
-                        letterSpacing={12}
-                        wordSpacing={96}
-                        nodePulseAmount={0.5}
-                    />
-                </div>
-                {/* Decorative images are hidden via CSS for now */}
-            </section>
-
-            {/* Landing Page Content */}
-            <div className="landing-page-container">
-                <div className="landing-page-text">
-                    <h2 className="landing-title">Design fonts by shaping circles</h2>
-                    <p className="landing-subtitle">
-                        Interactive tool for exploring letterforms through geometry and play
-                    </p>
-                </div>
-                <a href="#about" className="learn-button">
-                    <img alt="Scroll down" src={imgArrowDown} />
-                </a>
-            </div>
-
-            {/* Decorative Background is now a CSS background on home-container */}
-
-            {/* About Section */}
-            <section id="about" className="about-section-container">
-                <div className="about-content">
-                    <h2 className="about-title">About Percent</h2>
-                    <p className="about-text">
-                        Percent helps graphic designers to explore and learn typefaces and font
-                        creation. By allowing circle manipulation, the user is able to update glyph
-                        forms. Percent makes it less intimidating to try font design for designers
-                        and encourages creative exploration as well as learning.
-                    </p>
-                </div>
-                <div className="about-graphics">
-                    <img src={imgGroup55} alt="About Percent Visuals" />
-                </div>
-            </section>
-
-            {/* Footer */}
-            <footer className="footer-section">
-                <div className="footer-call-to-action">
-                    <h3 className="footer-cta-title">Easy. Intuitive. Fast.</h3>
-                    <p className="footer-cta-subtitle">Start creating your own font with ease</p>
-                </div>
-                <Link
-                    to="/system"
-                    className="scroll-to-top-button"
-                    onClick={handleScrollTopAndNavigate}
-                    ref={letsGoButtonRef}
-                >
-                    <span>Let's go!</span>
-                </Link>
-            </footer>
+        <div className="play-example export-specimen">
+            {["AaBbCc", "AaBbCcDdEeFf", "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                "abcdefghijklmnopqrstuvwxyz"].map(line => (
+                <UserGlyphWord key={line} text={line} saved />
+            ))}
         </div>
     );
-};
+}
 
-export default Home;
+export default function Home() {
+    const hero = useRef(null);
+    const [heroRect, setHeroRect] = useState(null);
+    useEffect(() => {
+        const observer = new ResizeObserver(() => {
+            const { width, height } = hero.current.getBoundingClientRect();
+            setHeroRect({ left: (innerWidth - width) / 2, top: (innerHeight - height) / 2, width, height });
+        });
+        observer.observe(hero.current);
+        return () => observer.disconnect();
+    }, []);
+    const [word, setWord] = useState("Percent");
+    return (
+        <div className="play-home">
+            <section className="play-hero">
+                {heroRect && <InteractiveBackground heroRect={heroRect} />}
+                <div className="play-stage">
+                    <h1 ref={hero}><UserGlyphWord text="Percent" weight={0.72} intro /></h1>
+                    <p>Design fonts by shaping circles.</p>
+                    <Link className="play-cta" to="/system" onClick={() => window.scrollTo(0, 0)}>Start designing</Link>
+                </div>
+                <a className="play-more" href="#about">How it works<Chevron /></a>
+            </section>
+            <section id="about">
+                <h2>How it works</h2>
+                <div className="play-steps">
+                    {steps.map(([title, copy, letters], i) => (
+                        <article key={title}>
+                            <h3><small>0{i+1}</small>{title}</h3>
+                            <p>{copy}</p>
+                            {letters ? (
+                                <div className="play-example">
+                                    <UserGlyphWord text={letters} weight={0.72} interactive linked={i === 1} />
+                                </div>
+                            ) : (
+                                <ExportSample />
+                            )}
+                        </article>
+                    ))}
+                </div>
+            </section>
+            <section className="play-specimen">
+                <h2>Your typeface</h2>
+                <p>Try the letters from your editor. Type a word below.</p>
+                <input aria-label="Sample word" placeholder="Type A–Z" value={word} maxLength={18}
+                    onChange={e => setWord(e.target.value.replace(/[^a-zA-Z ]/g, ""))} />
+                <div><UserGlyphWord text={word.trim() || "Percent"} saved /></div>
+                <Link className="play-cta" to="/system" onClick={() => window.scrollTo(0, 0)}>Start designing</Link>
+            </section>
+        </div>
+    );
+}

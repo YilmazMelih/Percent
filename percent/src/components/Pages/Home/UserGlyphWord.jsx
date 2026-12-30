@@ -119,43 +119,6 @@ const DEFAULT_GUIDELINES = {
     descender: 332.24,
 };
 
-const DEFAULTS = {
-    letterSpacing: 14,
-    wordSpacing: 90,
-    scale: 1,
-    width: "100%",
-    height: 220,
-    offsetX: 0,
-    offsetY: 0,
-    nodePulseAmount: 0.4,
-    nodePulseDurationMs: 800,
-    stroke: "none",
-    fill: "#000000",
-    nodeColor: "#beff00",
-    nodeOpacity: 1,
-};
-const NODE_HOVER_HIT_PADDING = 8;
-
-function clamp01(v) {
-    return Math.max(0, Math.min(1, v));
-}
-
-function easeInOutCos(t) {
-    return 0.5 - 0.5 * Math.cos(Math.PI * t);
-}
-
-function makeNodeAnimKey(runIdx, nodeId) {
-    return `${runIdx}:${nodeId}`;
-}
-
-function getNodeAnimRange(original, pulseAmount) {
-    const o = clamp01(original);
-    const a = clamp01(pulseAmount);
-    const max = Math.min(1, o + a);
-    const min = o > 1 - a ? 1 - a : o;
-    return { min: clamp01(min), max: clamp01(max), original: o };
-}
-
 function createDefaultGlyphState() {
     const out = {};
     for (const key of Object.keys(GLYPH_CONFIG_BY_KEY)) {
@@ -194,6 +157,7 @@ function readGlyphStateFromStorage() {
         for (const key of Object.keys(base)) {
             const saved = parsed[key];
             if (!saved || typeof saved !== "object") continue;
+            base[key].pointDeltas = saved.pointDeltas;
             const nodeCount = base[key].config.nodes.length;
             if (Array.isArray(saved.nodeSize) && saved.nodeSize.length === nodeCount) {
                 base[key].nodeSize = saved.nodeSize;
@@ -234,455 +198,115 @@ function computeNodeCenters(config, nodeX, nodeY, guideLines) {
     });
 }
 
-/**
- * Non-interactive glyph word display from editor localStorage.
- * Accepts any string; unknown chars are skipped and spaces use `wordSpacing`.
- */
-export default function UserGlyphWord({
-    text = "PERCENT",
-    className = "",
-    style = {},
-    letterSpacing = DEFAULTS.letterSpacing,
-    wordSpacing = DEFAULTS.wordSpacing,
-    width = DEFAULTS.width,
-    height = DEFAULTS.height,
-    scale = DEFAULTS.scale,
-    offsetX = DEFAULTS.offsetX,
-    offsetY = DEFAULTS.offsetY,
-    nodePulseAmount = DEFAULTS.nodePulseAmount,
-    nodePulseDurationMs = DEFAULTS.nodePulseDurationMs,
-    fill = DEFAULTS.fill,
-    stroke = DEFAULTS.stroke,
-    nodeColor = DEFAULTS.nodeColor,
-    nodeOpacity = DEFAULTS.nodeOpacity,
-}) {
-    const [glyphData, setGlyphData] = useState(() => readGlyphStateFromStorage());
-    const [guideLines, setGuideLines] = useState(() => readGuidelinesFromStorage());
-    const [animatedNodeValues, setAnimatedNodeValues] = useState({});
-    const animEntriesRef = useRef(new Map());
-    const rafRef = useRef(null);
-    const lastGlyphRawRef = useRef(null);
-    const lastGuideRawRef = useRef(null);
+export default function UserGlyphWord({ text, interactive, linked, weight, saved = false, intro = false }) {
+    const [data] = useState(saved ? readGlyphStateFromStorage : createDefaultGlyphState);
+    const [guides] = useState(() => saved ? readGuidelinesFromStorage() : DEFAULT_GUIDELINES);
+    const [sizes, setSizes] = useState({});
+    const drag = useRef(null);
+    const animation = useRef(null);
+    const [pulse, setPulse] = useState(null);
+    useEffect(() => () => cancelAnimationFrame(animation.current), []);
 
-    useEffect(() => {
-        const refreshFromStorage = () => {
-            if (typeof window === "undefined") return;
-            const glyphRaw = window.localStorage.getItem(GLYPH_STATE_STORAGE_KEY);
-            const guideRaw = window.localStorage.getItem(GUIDELINES_STORAGE_KEY);
-            if (glyphRaw !== lastGlyphRawRef.current) {
-                lastGlyphRawRef.current = glyphRaw;
-                setGlyphData(readGlyphStateFromStorage());
-            }
-            if (guideRaw !== lastGuideRawRef.current) {
-                lastGuideRawRef.current = guideRaw;
-                setGuideLines(readGuidelinesFromStorage());
-            }
-        };
-
-        refreshFromStorage();
-        const interval = window.setInterval(refreshFromStorage, 500);
-        const onStorage = () => refreshFromStorage();
-        window.addEventListener("storage", onStorage);
-        return () => {
-            window.clearInterval(interval);
-            window.removeEventListener("storage", onStorage);
-        };
-    }, []);
-
-    const tickAnimations = useRef(null);
-    const runAnimations = useRef(null);
-
-    tickAnimations.current = (now) => {
-        const duration = Math.max(240, nodePulseDurationMs);
-        const settleDuration = Math.max(200, Math.round(duration * 0.45));
-        const nextValues = {};
-        const entries = animEntriesRef.current;
-
-        for (const [key, entry] of entries.entries()) {
-            if (entry.mode === "hover") {
-                const elapsed = now - entry.startAt;
-                let value = entry.original;
-                const hasHeadroom = entry.max > entry.original + 1e-6;
-                if (hasHeadroom && elapsed <= duration) {
-                    // First segment: O -> max
-                    const t = Math.max(0, Math.min(1, elapsed / duration));
-                    value = entry.original + (entry.max - entry.original) * easeInOutCos(t);
-                } else {
-                    // Loop segments: max -> min -> max -> ...
-                    const loopElapsed = hasHeadroom ? elapsed - duration : elapsed;
-                    const cycle = ((loopElapsed % (2 * duration)) + 2 * duration) % (2 * duration);
-                    if (cycle <= duration) {
-                        const t = cycle / duration;
-                        value = entry.max + (entry.min - entry.max) * easeInOutCos(t);
-                    } else {
-                        const t = (cycle - duration) / duration;
-                        value = entry.min + (entry.max - entry.min) * easeInOutCos(t);
-                    }
-                }
-                nextValues[key] = clamp01(value);
-                continue;
-            }
-
-            if (entry.mode === "settle") {
-                const tRaw = Math.min(1, (now - entry.startAt) / settleDuration);
-                const eased = easeInOutCos(tRaw);
-                const value = entry.fromValue + (entry.original - entry.fromValue) * eased;
-                nextValues[key] = clamp01(value);
-                if (tRaw >= 1) {
-                    entries.delete(key);
-                }
-            }
+    function preview(event, key, value) {
+        if (!intro || drag.current || event.pointerType !== "mouse" ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        cancelAnimationFrame(animation.current);
+        const start = performance.now();
+        const target = value > 0.5 ? 0.18 : 1;
+        function frame(now) {
+            const t = Math.max(0, (now - start) / 1300);
+            if (t >= 1) return setPulse(null);
+            setPulse({ key, value: value + (target - value) * Math.sin(Math.PI * t) ** 2 });
+            animation.current = requestAnimationFrame(frame);
         }
-
-        setAnimatedNodeValues(nextValues);
-        if (entries.size > 0) {
-            rafRef.current = requestAnimationFrame(tickAnimations.current);
-        } else {
-            rafRef.current = null;
-        }
-    };
-
-    runAnimations.current = () => {
-        if (rafRef.current) return;
-        rafRef.current = requestAnimationFrame(tickAnimations.current);
-    };
-
-    useEffect(
-        () => () => {
-            if (rafRef.current) cancelAnimationFrame(rafRef.current);
-            rafRef.current = null;
-        },
-        [],
-    );
-
-    const tokens = useMemo(() => Array.from(text ?? ""), [text]);
-
-    const glyphRuns = useMemo(() => {
-        let cursorX = 0;
-        let cursorBaseX = 0;
-        let minX = Number.POSITIVE_INFINITY;
-        let maxX = Number.NEGATIVE_INFINITY;
+        animation.current = requestAnimationFrame(frame);
+    }
+    const { runs, width } = useMemo(() => {
+        let x = 6;
         const runs = [];
-
-        tokens.forEach((ch, idx) => {
-            if (ch === " ") {
-                cursorX += wordSpacing;
-                return;
-            }
-
-            const resolvedKey = GLYPH_CONFIG_BY_KEY[ch]
-                ? ch
-                : GLYPH_CONFIG_BY_KEY[ch.toUpperCase()]
-                  ? ch.toUpperCase()
-                  : null;
-            if (!resolvedKey) return;
-
-            const config = GLYPH_CONFIG_BY_KEY[resolvedKey];
-            const data = glyphData[resolvedKey] ?? {
-                config,
-                nodeSize: config.nodes.map((node) => node.default),
-                nodeX: config.nodes.map(() => 0),
-                nodeY: config.nodes.map(() => 0),
-            };
-            if (!data?.config) return;
-
-            const baseNodeSize = data.nodeSize ?? [];
-            const animatedNodeSize = baseNodeSize.map((v, nodeIdx) => {
-                const nodeId = data.config.nodes[nodeIdx]?.id;
-                const key = makeNodeAnimKey(idx, nodeId);
-                const animated = animatedNodeValues[key];
-                return Number.isFinite(animated) ? clamp01(animated) : clamp01(v);
-            });
-
-            const { minX: baseGlyphMinX, maxX: baseGlyphMaxX } = getAdjustedGlyphBoundsX(
-                data.config,
-                baseNodeSize,
-                data.nodeX,
-                data.nodeY,
-                guideLines,
-            );
-
-            const { minX: glyphMinX, maxX: glyphMaxX } = getAdjustedGlyphBoundsX(
-                data.config,
-                animatedNodeSize,
-                data.nodeX,
-                data.nodeY,
-                guideLines,
-            );
-            const widthX = glyphMaxX - glyphMinX;
-            const baseWidthX = baseGlyphMaxX - baseGlyphMinX;
-            const xAdjust = cursorX - glyphMinX;
-            const baseXAdjust = cursorBaseX - baseGlyphMinX;
-            const pathD = buildPath(
-                data.config,
-                animatedNodeSize,
-                data.nodeX,
-                data.nodeY,
-                guideLines,
-            );
-            const nodeCenters = computeNodeCenters(data.config, data.nodeX, data.nodeY, guideLines);
-
-            const shiftedMin = glyphMinX + xAdjust;
-            const shiftedMax = glyphMaxX + xAdjust;
-            minX = Math.min(minX, shiftedMin);
-            maxX = Math.max(maxX, shiftedMax);
-
-            runs.push({
-                idx,
-                pathD,
-                xAdjust,
-                baseXAdjust,
-                nodeCenters,
-                baseNodeSize,
-                animatedNodeSize,
-            });
-
-            cursorX += widthX + letterSpacing;
-            cursorBaseX += baseWidthX + letterSpacing;
-        });
-
-        if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {
-            minX = 0;
-            maxX = 300;
+        for (const [i, char] of Array.from(text).entries()) {
+            const glyph = data[char];
+            if (!glyph) { x += 70; continue; }
+            const { config, nodeX, nodeY, pointDeltas } = glyph;
+            const keys = config.nodes.map(n => linked ? 'group' : char + n.id);
+            const values = glyph.nodeSize.map((v,j) => pulse?.key === keys[j] ? pulse.value : sizes[keys[j]] ?? weight ?? v);
+            const args = [config, values, nodeX, nodeY, guides, pointDeltas];
+            const { minX, maxX } = getAdjustedGlyphBoundsX(...args);
+            runs.push({ i, char, x: x - minX, path: buildPath(...args), keys, values,
+                nodes: computeNodeCenters(config, nodeX, nodeY, guides) });
+            x += maxX - minX + 12;
         }
+        return { runs, width: Math.max(1,x) };
+    }, [text, data, guides, linked, sizes, weight, pulse]);
 
-        return {
-            runs,
-            minX,
-            maxX,
-            topY: guideLines.ascender - 48,
-            bottomY: guideLines.descender + 48,
+    function resize(key, value) {
+        setSizes(prev => ({ ...prev, [key]: Math.max(0, Math.min(1, value)) }));
+    }
+
+    // Track outside the circle as its outline shrinks under the pointer.
+    useEffect(() => {
+        if (!interactive) return;
+        function move(event) {
+            const start = drag.current;
+            if (start?.id !== event.pointerId) return;
+            resize(start.key, start.value + (start.y - event.clientY) / 125);
+        }
+        function finish(event) {
+            if (event.pointerId !== drag.current?.id) return;
+            if (event.type === "pointerup") move(event);
+            drag.current = null;
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", finish);
+        window.addEventListener("pointercancel", finish);
+        return () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", finish);
+            window.removeEventListener("pointercancel", finish);
         };
-    }, [tokens, wordSpacing, glyphData, animatedNodeValues, guideLines, letterSpacing]);
+    }, [interactive]);
 
-    const vbWidth = Math.max(1, glyphRuns.maxX - glyphRuns.minX + 60);
-    const vbHeight = Math.max(1, glyphRuns.bottomY - glyphRuns.topY);
-    const vbX = glyphRuns.minX - 30;
-    const vbY = glyphRuns.topY;
-    const centerX = vbX + vbWidth / 2;
-    const centerY = vbY + vbHeight / 2;
-
+    const top = saved ? Math.min(guides.ascender, guides.cap_height) - 12 : 42;
+    const bottom = saved ? Math.max(guides.descender, guides.baseline) + 12 : 302;
     return (
-        <div className={className} style={style}>
-            <svg
-                width={width}
-                height={height}
-                viewBox={`${vbX} ${vbY} ${vbWidth} ${vbHeight}`}
-                role="img"
-                aria-label={text}
-            >
-                <g
-                    transform={`translate(${offsetX} ${offsetY}) translate(${centerX} ${centerY}) scale(${scale}) translate(${-centerX} ${-centerY})`}
-                >
-                    {glyphRuns.runs.map((run) => (
-                        <g key={`hero-glyph-${run.idx}`} transform={`translate(${run.xAdjust} 0)`}>
-                            <path
-                                d={run.pathD}
-                                fill={fill}
-                                stroke={stroke}
-                                pointerEvents="visiblePainted"
+        <svg className="sample-word" aria-label={text} viewBox={`0 ${top} ${width} ${bottom-top}`}>
+            {runs.map(run => (
+                <g key={run.i} transform={`translate(${run.x} 0)`}>
+                    <path d={run.path} fill="currentColor" />
+                    {(intro || interactive) && run.nodes.map(({ id, x, y, r }) => {
+                        const value = run.values[id];
+                        const key = run.keys[id];
+                        const radius = (value * .88 + .12) * r;
+                        if (intro) return (
+                            <circle key={id} cx={x} cy={y} r={radius}
+                                className="hero-node" aria-hidden="true"
+                                style={{ animationDelay: run.i * 75 + 'ms' }}
+                                onPointerEnter={e => preview(e, key, weight ?? value)}
                             />
-                            {run.nodeCenters.map((node, i) => {
-                                const animatedNodeSize = clamp01(
-                                    run.animatedNodeSize[node.id] ?? 0,
-                                );
-                                const baseNodeSize = clamp01(run.baseNodeSize[node.id] ?? 0);
-                                const radius = (animatedNodeSize * 0.88 + 0.12) * node.r;
-                                const baseRadius = (baseNodeSize * 0.88 + 0.12) * node.r;
-                                const hoverRadius =
-                                    Math.max(radius, baseRadius) + NODE_HOVER_HIT_PADDING;
-                                const baseDeltaX = run.baseXAdjust - run.xAdjust;
-                                return (
-                                    <g key={`hero-node-${run.idx}-${i}`}>
-                                        <circle
-                                            cx={node.x}
-                                            cy={node.y}
-                                            r={radius}
-                                            fill={nodeColor}
-                                            fillOpacity={nodeOpacity}
-                                            pointerEvents="none"
-                                        />
-                                        <circle
-                                            cx={node.x}
-                                            cy={node.y}
-                                            r={hoverRadius}
-                                            fill="transparent"
-                                            pointerEvents="visiblePainted"
-                                            onMouseEnter={() => {
-                                                const now = performance.now();
-                                                const key = makeNodeAnimKey(run.idx, node.id);
-                                                const original = clamp01(
-                                                    run.baseNodeSize[node.id] ?? 0,
-                                                );
-                                                const { min, max } = getNodeAnimRange(
-                                                    original,
-                                                    nodePulseAmount,
-                                                );
-                                                animEntriesRef.current.set(key, {
-                                                    key,
-                                                    runIdx: run.idx,
-                                                    nodeId: node.id,
-                                                    mode: "hover",
-                                                    startAt: now,
-                                                    original,
-                                                    min,
-                                                    max,
-                                                });
-                                                runAnimations.current?.();
-                                            }}
-                                            onMouseLeave={() => {
-                                                const now = performance.now();
-                                                const key = makeNodeAnimKey(run.idx, node.id);
-                                                const existing = animEntriesRef.current.get(key);
-                                                if (!existing) return;
-
-                                                let fromValue = existing.original;
-                                                if (existing.mode === "hover") {
-                                                    const duration = Math.max(
-                                                        240,
-                                                        nodePulseDurationMs,
-                                                    );
-                                                    const elapsed = now - existing.startAt;
-                                                    const hasHeadroom =
-                                                        existing.max > existing.original + 1e-6;
-                                                    if (hasHeadroom && elapsed <= duration) {
-                                                        const t = Math.max(
-                                                            0,
-                                                            Math.min(1, elapsed / duration),
-                                                        );
-                                                        fromValue =
-                                                            existing.original +
-                                                            (existing.max - existing.original) *
-                                                                easeInOutCos(t);
-                                                    } else {
-                                                        const loopElapsed = hasHeadroom
-                                                            ? elapsed - duration
-                                                            : elapsed;
-                                                        const cycle =
-                                                            ((loopElapsed % (2 * duration)) +
-                                                                2 * duration) %
-                                                            (2 * duration);
-                                                        if (cycle <= duration) {
-                                                            const t = cycle / duration;
-                                                            fromValue =
-                                                                existing.max +
-                                                                (existing.min - existing.max) *
-                                                                    easeInOutCos(t);
-                                                        } else {
-                                                            const t = (cycle - duration) / duration;
-                                                            fromValue =
-                                                                existing.min +
-                                                                (existing.max - existing.min) *
-                                                                    easeInOutCos(t);
-                                                        }
-                                                    }
-                                                } else if (existing.mode === "settle") {
-                                                    fromValue = existing.fromValue;
-                                                }
-
-                                                animEntriesRef.current.set(key, {
-                                                    ...existing,
-                                                    mode: "settle",
-                                                    fromValue: clamp01(fromValue),
-                                                    startAt: now,
-                                                });
-                                                runAnimations.current?.();
-                                            }}
-                                        />
-                                        <circle
-                                            cx={node.x + baseDeltaX}
-                                            cy={node.y}
-                                            r={hoverRadius}
-                                            fill="transparent"
-                                            pointerEvents="visiblePainted"
-                                            onMouseEnter={() => {
-                                                const now = performance.now();
-                                                const key = makeNodeAnimKey(run.idx, node.id);
-                                                const original = clamp01(
-                                                    run.baseNodeSize[node.id] ?? 0,
-                                                );
-                                                const { min, max } = getNodeAnimRange(
-                                                    original,
-                                                    nodePulseAmount,
-                                                );
-                                                animEntriesRef.current.set(key, {
-                                                    key,
-                                                    runIdx: run.idx,
-                                                    nodeId: node.id,
-                                                    mode: "hover",
-                                                    startAt: now,
-                                                    original,
-                                                    min,
-                                                    max,
-                                                });
-                                                runAnimations.current?.();
-                                            }}
-                                            onMouseLeave={() => {
-                                                const now = performance.now();
-                                                const key = makeNodeAnimKey(run.idx, node.id);
-                                                const existing = animEntriesRef.current.get(key);
-                                                if (!existing) return;
-
-                                                let fromValue = existing.original;
-                                                if (existing.mode === "hover") {
-                                                    const duration = Math.max(
-                                                        240,
-                                                        nodePulseDurationMs,
-                                                    );
-                                                    const elapsed = now - existing.startAt;
-                                                    const hasHeadroom =
-                                                        existing.max > existing.original + 1e-6;
-                                                    if (hasHeadroom && elapsed <= duration) {
-                                                        const t = Math.max(
-                                                            0,
-                                                            Math.min(1, elapsed / duration),
-                                                        );
-                                                        fromValue =
-                                                            existing.original +
-                                                            (existing.max - existing.original) *
-                                                                easeInOutCos(t);
-                                                    } else {
-                                                        const loopElapsed = hasHeadroom
-                                                            ? elapsed - duration
-                                                            : elapsed;
-                                                        const cycle =
-                                                            ((loopElapsed % (2 * duration)) +
-                                                                2 * duration) %
-                                                            (2 * duration);
-                                                        if (cycle <= duration) {
-                                                            const t = cycle / duration;
-                                                            fromValue =
-                                                                existing.max +
-                                                                (existing.min - existing.max) *
-                                                                    easeInOutCos(t);
-                                                        } else {
-                                                            const t = (cycle - duration) / duration;
-                                                            fromValue =
-                                                                existing.min +
-                                                                (existing.max - existing.min) *
-                                                                    easeInOutCos(t);
-                                                        }
-                                                    }
-                                                } else if (existing.mode === "settle") {
-                                                    fromValue = existing.fromValue;
-                                                }
-
-                                                animEntriesRef.current.set(key, {
-                                                    ...existing,
-                                                    mode: "settle",
-                                                    fromValue: clamp01(fromValue),
-                                                    startAt: now,
-                                                });
-                                                runAnimations.current?.();
-                                            }}
-                                        />
-                                    </g>
-                                );
-                            })}
-                        </g>
-                    ))}
+                        );
+                        return (
+                            <circle key={id} cx={x} cy={y} r={radius}
+                                className="demo-node"
+                                role="slider" tabIndex={0} aria-label={run.char + ' node ' + (Number(id) + 1)}
+                                aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value*100)}
+                                onKeyDown={e => {
+                                    if (!['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)) return;
+                                    e.preventDefault();
+                                    resize(key, value + (['ArrowUp','ArrowRight'].includes(e.key) ? .05 : -.05));
+                                }}
+                                onPointerDown={e => {
+                                    if (e.button !== 0) return;
+                                    e.preventDefault();
+                                    cancelAnimationFrame(animation.current);
+                                    setPulse(null);
+                                    resize(key, value);
+                                    drag.current = { key, id: e.pointerId, y: e.clientY, value };
+                                }}
+                            />
+                        );
+                    })}
                 </g>
-            </svg>
-        </div>
+            ))}
+        </svg>
     );
 }

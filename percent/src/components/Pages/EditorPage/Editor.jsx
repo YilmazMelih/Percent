@@ -1,16 +1,13 @@
+import LibraryMenu, { SidebarIcon, paneWidthsKey, sidebarKey, minWidth as GLYPH_PANE_MIN_SIZE, maxWidth as GLYPH_PANE_MAX_SIZE } from "../LibraryMenu";
 import { Allotment } from "allotment";
-import { Link } from "react-router-dom";
 import "./Editor.css";
 import "allotment/dist/style.css";
 import Header from "../../Header/Header";
-import brandMark from "../../../assets/images/Percent.png";
 import SettingsPanel from "./SettingsPanel";
 import AllGlyphs from "./AllGlyphs";
 import BottomPanel from "./BottomPanel";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import slidersIcon from "../../../assets/images/sliders-icon.svg";
-import lightbulbIcon from "../../../assets/images/Lightbulb.svg";
-import bookIcon from "../../../assets/images/Book.svg";
 import PageTutorial from "../../Tutorial/PageTutorial";
 import TypefaceAnatomyOverlay from "../../TypefaceAnatomyOverlay";
 import { ACapConfig } from "../../../engine/fonts/default/A_cap";
@@ -228,7 +225,6 @@ const SHOW_ADVANCED_STORAGE_KEY = "editor:showAdvanced:v1";
 const GUIDELINES_STORAGE_KEY = "editor:guideLines:v1";
 const GLYPH_PANEL_OPEN_STORAGE_KEY = "editor:glyphPanelOpen:v1";
 const GLYPH_PANEL_WIDTH_STORAGE_KEY = "editor:glyphPanelWidth:v1";
-const GLYPH_MODE_PANE_WIDTHS_STORAGE_KEY = "editor:glyphModePaneWidths:v1";
 
 const DEFAULT_GUIDELINES = {
     ascender: 55.5,
@@ -287,11 +283,8 @@ const hydrateGlyphData = (configs) => {
 };
 
 export default function Editor() {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
-    const GLYPH_PANE_MIN_SIZE = 190;
-    const GLYPH_PANE_MAX_SIZE = 350;
+    const [sidebarOpen, setSidebarOpen] = useLocalStorageBoolean(sidebarKey, true);
     const tutorialRef = useRef(null);
-    const bookButtonRef = useRef(null);
     const [isAnatomyOverlayOpen, setIsAnatomyOverlayOpen] = useState(false);
     const [glyphData, setGlyphData] = useState(() => hydrateGlyphData(initialConfigs));
     const [selectedGlyphRaw, setSelectedGlyphRaw] = useLocalStorageString(
@@ -331,7 +324,7 @@ export default function Editor() {
         let rawGlyphWidth = 280;
         if (typeof window !== "undefined") {
             try {
-                const raw = window.localStorage.getItem(GLYPH_MODE_PANE_WIDTHS_STORAGE_KEY);
+                const raw = window.localStorage.getItem(paneWidthsKey);
                 const parsed = raw ? JSON.parse(raw) : null;
                 if (parsed && Number.isFinite(parsed.glyph)) {
                     rawGlyphWidth = parsed.glyph;
@@ -371,7 +364,7 @@ export default function Editor() {
         320,
     );
     const [glyphModePaneWidths, setGlyphModePaneWidths] = useLocalStorageJson(
-        GLYPH_MODE_PANE_WIDTHS_STORAGE_KEY,
+        paneWidthsKey,
         {
             typing: GLYPH_PANE_MIN_SIZE,
             glyph: 280,
@@ -749,7 +742,11 @@ export default function Editor() {
                 spotlightPadding: 0,
                 title: "Glyphs Panel",
                 content: "Here you can select the individual glyph you want to edit.",
-                before: closeBothPanels,
+                before: async () => {
+                    setSidebarOpen(true);
+                    await closeBothPanels();
+                    await sleep(100);
+                },
             },
             {
                 target: '[data-tutorial-id="editor-workspace"]',
@@ -848,14 +845,8 @@ export default function Editor() {
                         data-side-panel-keep-open="true"
                         className="editor-library"
                     >
-                        <div className="library-brand">
-                            <Link to="/"><img src={brandMark} alt="" />Percent</Link>
-                            <button aria-label="Collapse sidebar" onClick={() => setSidebarOpen(false)}><SidebarIcon /></button>
-                        </div>
-                        <div className="library-help">
-                            <button onClick={() => tutorialRef.current?.restart()}><img src={lightbulbIcon} alt="" />Tutorial</button>
-                            <button ref={bookButtonRef} onClick={() => setIsAnatomyOverlayOpen(true)}><img src={bookIcon} alt="" />Type Anatomy</button>
-                        </div>
+                        <LibraryMenu onCollapse={() => setSidebarOpen(false)} tutorialRef={tutorialRef}
+                            onAnatomy={() => setIsAnatomyOverlayOpen(true)} />
                         <AllGlyphs
                             guideLines={guideLines}
                             glyphData={glyphData}
@@ -1106,16 +1097,8 @@ export default function Editor() {
             />
             <TypefaceAnatomyOverlay
                 open={isAnatomyOverlayOpen}
-                anchorRef={bookButtonRef}
                 onClose={() => setIsAnatomyOverlayOpen(false)}
             />
         </div>
     );
-}
-
-function SidebarIcon() {
-    return <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-        <rect x="2" y="3" width="16" height="14" rx="3" />
-        <path d="M8 3v14" />
-    </svg>;
 }

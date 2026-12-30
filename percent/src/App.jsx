@@ -16,7 +16,7 @@ function App() {
     return (
         <ModalProvider>
             <div className="app-container">
-                {location.pathname !== "/editor" && <Header />}
+                {!["/editor", "/system"].includes(location.pathname) && <Header />}
                 <main className="app-main">
                     <Routes>
                         <Route path="/" element={<Home />} />

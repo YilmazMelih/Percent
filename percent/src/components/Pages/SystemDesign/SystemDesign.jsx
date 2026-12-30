@@ -1,29 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NODE_SIZE_GROUPS } from "../EditorPage/nodeGroups";
 import { GLYPH_CONFIGS } from "../../../engine/fonts/glyphConfigs";
-import SystemBottomBar from "./SystemBottomBar";
+import { Allotment } from "allotment";
+import Header from "../../Header/Header";
+import LibraryMenu, { SidebarIcon, paneWidthsKey, sidebarKey, minWidth, maxWidth } from "../LibraryMenu";
+import { useLocalStorageBoolean, useLocalStorageJson } from "../../../hooks/useLocalStorageState";
+import GroupLibrary from "./GroupLibrary";
 import SystemWorkspace from "./SystemWorkspace";
-import lightbulbIcon from "../../../assets/images/Lightbulb.svg";
-import bookIcon from "../../../assets/images/Book.svg";
 import PageTutorial from "../../Tutorial/PageTutorial";
 import TypefaceAnatomyOverlay from "../../TypefaceAnatomyOverlay";
 
 export default function SystemDesign() {
-    const modeIds = useMemo(() => {
-        const seen = new Set();
-        const ids = [];
-        for (const group of NODE_SIZE_GROUPS) {
-            const id = group?.id;
-            if (!id || seen.has(id)) continue;
-            seen.add(id);
-            ids.push(id);
-        }
-        return ids;
-    }, []);
-    const [activeMode, setActiveMode] = useState(modeIds[0] ?? "");
+    const [sidebarOpen, setSidebarOpen] = useLocalStorageBoolean(sidebarKey, true);
+    const [widths, setWidths] = useLocalStorageJson(paneWidthsKey, { glyph: 280, typing: minWidth });
+    const width = Math.min(maxWidth, Math.max(minWidth, widths.glyph || 280));
+    const [activeMode, setActiveMode] = useState(NODE_SIZE_GROUPS[0].id);
     const [selectedVariant, setSelectedVariant] = useState(0);
     const tutorialRef = useRef(null);
-    const bookButtonRef = useRef(null);
     const [isAnatomyOverlayOpen, setIsAnatomyOverlayOpen] = useState(false);
 
     // Reset variant selection whenever the active mode changes
@@ -51,17 +44,21 @@ export default function SystemDesign() {
             },
             {
                 target: '[data-tutorial-id="system-mode-links"]',
-                placement: "top",
+                placement: "right",
+                before: async () => {
+                    setSidebarOpen(true);
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                },
                 title: "Letter Groups",
                 content: "Letters are grouped by shared components. Edit one to update the group",
                 spotlightPadding: 12,
             },
             {
                 target: '[data-tutorial-id="system-variant-picker"]',
-                placement: "left",
+                placement: "right",
                 title: "Linked Circles",
                 content:
-                    "Groups can have multiple linked circles. Adjust each circle to see how the system responds!",
+                    "Choose a stroke in the sidebar. The green circles show which letters will change together.",
                 spotlightPadding: 12,
                 // Switch to the multi-variant "NMW" group before this step renders so
                 // the variant picker actually appears on screen as the highlight target.
@@ -77,41 +74,29 @@ export default function SystemDesign() {
     );
 
     return (
-        <div
-            className="system-design-container"
-            style={{ height: "calc(100vh - 60px)", overflow: "hidden", position: "relative" }}
-        >
-            <SystemWorkspace
-                activeMode={activeMode}
-                selectedVariant={selectedVariant}
-                initialConfigs={GLYPH_CONFIGS}
-            />
-            <div aria-label="System quick actions" className="system-aux-actions">
-                <button
-                    type="button"
-                    className="system-aux-action-button"
-                    onClick={() => tutorialRef.current?.restart()}
-                    aria-label="Replay system tutorial"
-                >
-                    <img src={lightbulbIcon} alt="Lightbulb" />
-                </button>
-                <button
-                    type="button"
-                    className="system-aux-action-button"
-                    ref={bookButtonRef}
-                    onClick={() => setIsAnatomyOverlayOpen(true)}
-                    aria-label="Open typeface anatomy reference"
-                >
-                    <img src={bookIcon} alt="Book" />
-                </button>
+        <div className="editor-container">
+            <div className="editor-split">
+                <Allotment defaultSizes={[width, Math.max(100, window.innerWidth - width)]}
+                    onDragEnd={sizes => {
+                        if (sizes?.[0]) setWidths(prev => ({ ...prev, glyph: sizes[0] }));
+                    }}>
+                    <Allotment.Pane visible={sidebarOpen} preferredSize={width} minSize={minWidth} maxSize={maxWidth}>
+                        <div className="editor-library">
+                            <LibraryMenu onCollapse={() => setSidebarOpen(false)} tutorialRef={tutorialRef}
+                                onAnatomy={() => setIsAnatomyOverlayOpen(true)} />
+                            <GroupLibrary activeMode={activeMode} onModeChange={setActiveMode}
+                                selectedVariant={selectedVariant} onVariantChange={setSelectedVariant} />
+                        </div>
+                    </Allotment.Pane>
+                    <Allotment.Pane>
+                        <Header />
+                        {!sidebarOpen && <button className="editor-reopen" aria-label="Open sidebar"
+                            onClick={() => setSidebarOpen(true)}><SidebarIcon /></button>}
+                        <SystemWorkspace activeMode={activeMode} selectedVariant={selectedVariant}
+                            initialConfigs={GLYPH_CONFIGS} />
+                    </Allotment.Pane>
+                </Allotment>
             </div>
-            <SystemBottomBar
-                className="system-bottom-bar"
-                activeMode={activeMode}
-                onModeChange={setActiveMode}
-                selectedVariant={selectedVariant}
-                onVariantChange={setSelectedVariant}
-            />
             <PageTutorial
                 ref={tutorialRef}
                 storageKey="tutorial:system:seen:v1"
@@ -119,7 +104,6 @@ export default function SystemDesign() {
             />
             <TypefaceAnatomyOverlay
                 open={isAnatomyOverlayOpen}
-                anchorRef={bookButtonRef}
                 onClose={() => setIsAnatomyOverlayOpen(false)}
             />
         </div>

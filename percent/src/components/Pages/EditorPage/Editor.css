@@ -98,15 +98,6 @@
     padding: 0;
 }
 .editor-split .header-brand, .nav-compact .classroom-nav-main { display: none; }
-.editor-split .classroom-nav-container {
-    top: 14px;
-    border-color: #dddde1;
-    border-radius: 14px;
-    box-shadow: 0 3px 12px #1712200c;
-    max-width: 100%;
-    transition-duration: 280ms;
-}
-.editor-split .classroom-nav-container:not(.expanded) { width: min(408px, 100%); }
 .editor-split .classroom-nav-container.nav-compact { width: 120px; }
 .editor-expand-nav {
     display: flex;

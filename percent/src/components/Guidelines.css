@@ -1,0 +1,23 @@
+.workspace-guide > text {
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+    animation: guide-intro 240ms ease 3s backwards;
+}
+
+@keyframes guide-intro {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+.workspace-guide[data-dragging] > text,
+g:not(:has(> .workspace-guide[data-dragging])) > .workspace-guide:hover > text {
+    opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-guide > text {
+        animation-duration: 1ms;
+        transition: none;
+    }
+}

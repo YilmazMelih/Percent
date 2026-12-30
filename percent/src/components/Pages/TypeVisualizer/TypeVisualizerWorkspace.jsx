@@ -1,3 +1,4 @@
+import "../../Guidelines.css";
 import {
     Fragment,
     useCallback,
@@ -150,7 +151,7 @@ export default function TypeVisualizerWorkspace({
      * Node components re-render once the target exists and can safely portal.
      */
     const [topLayerEl, setTopLayerEl] = useState(null);
-    const draggingGuideline = useRef(null);
+    const [draggingGuideline, setDraggingGuideline] = useState(null);
     const dragOffset = useRef(0);
 
     function clientToSvgY(clientY) {
@@ -200,20 +201,20 @@ export default function TypeVisualizerWorkspace({
     function handleGuideLineChange(key) {
         return (e) => {
             e.preventDefault();
-            draggingGuideline.current = key;
+            setDraggingGuideline(key);
             dragOffset.current = clientToSvgY(e.clientY) - guideLines[key];
         };
     }
 
     function handleGuidelineDrag(e) {
-        if (!draggingGuideline.current || !svgRef.current) return;
-        const key = draggingGuideline.current;
+        if (!draggingGuideline || !svgRef.current) return;
+        const key = draggingGuideline;
         const svgY = clientToSvgY(e.clientY);
         setGuideLines((prev) => ({ ...prev, [key]: svgY - dragOffset.current }));
     }
 
     function handleGuidelineRelease() {
-        draggingGuideline.current = null;
+        setDraggingGuideline(null);
     }
 
     /** While non-null, peers sharing `stateKey` render at `frozenNodeSize`; active instance uses `previewNodeSize`. */
@@ -591,7 +592,8 @@ export default function TypeVisualizerWorkspace({
                                 onMouseDown={handleGuideLineChange(key)}
                                 cursor="ns-resize"
                                 opacity="0.5"
-                                className="hover:opacity-100 transition-opacity duration-300"
+                                data-dragging={draggingGuideline === key || undefined}
+                                className="workspace-guide hover:opacity-100 transition-opacity duration-300"
                             >
                                 <text
                                     x={guideLineLabelX}

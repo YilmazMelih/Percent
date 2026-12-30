@@ -1,0 +1,24 @@
+.group-library {
+    padding: 16px 10px 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+.group-library h3 { margin: 0 8px 10px; font-size: 14px; font-weight: 600; color: #55555b; }
+.group-library button {
+    background: transparent;
+    text-align: left;
+    padding: 8px;
+    width: 100%;
+    border: none;
+    color: #222;
+    outline: none;
+}
+.group-library nav button { display: grid; gap: 2px; }
+.group-library nav strong { font-size: 18px; font-weight: 600; }
+.group-library nav span, .group-library p { font-size: 13px; color: #606066; }
+.group-library button[aria-pressed=true] { background: #eeebf4; color: #631baa; }
+.group-library section { border-top: 1px solid #e7e7e7; margin-top: 16px; padding-top: 16px; }
+.group-library p { margin: 10px 8px; line-height: 1.55; }
+.group-library b { color: #28252d; }
+.stroke-picker { display: grid; grid-template-columns: repeat(auto-fit,minmax(80px,1fr)); gap: 4px; }
+.stroke-picker button { text-align: center; font-size: 13px; background: #fff; padding: 8px 2px; }

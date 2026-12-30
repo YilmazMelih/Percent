@@ -1,3 +1,4 @@
+import "../../Guidelines.css";
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from "react";
 import { buildPath, buildNodes, getAdjustedGlyphBoundsX } from "../../../engine/project";
 import { NODE_SIZE_GROUPS, applyGroupedNodeSizeChanges } from "../EditorPage/nodeGroups";
@@ -190,7 +191,7 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
     const prevIsDraggingRef = useRef(false);
 
     const svgRef = useRef(null);
-    const draggingGuideline = useRef(null);
+    const [draggingGuideline, setDraggingGuideline] = useState(null);
     const dragOffset = useRef(0);
 
     // Persist glyph data to localStorage (same key + pattern as Editor)
@@ -221,19 +222,19 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
     }
     const handleGuidelineMouseDown = (key) => (e) => {
         e.preventDefault();
-        draggingGuideline.current = key;
+        setDraggingGuideline(key);
         dragOffset.current = clientToSvgY(e.clientY) - guideLines[key];
     };
     const handleSvgMouseMove = (e) => {
-        if (!draggingGuideline.current) return;
+        if (!draggingGuideline) return;
         const svgY = clientToSvgY(e.clientY);
         setGuideLines((prev) => ({
             ...prev,
-            [draggingGuideline.current]: svgY - dragOffset.current,
+            [draggingGuideline]: svgY - dragOffset.current,
         }));
     };
     const handleSvgMouseUp = () => {
-        draggingGuideline.current = null;
+        setDraggingGuideline(null);
     };
 
     // ─── Resolve active display group + visible node names ───────────────────
@@ -416,7 +417,8 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
                             onMouseDown={handleGuidelineMouseDown(key)}
                             cursor="ns-resize"
                             opacity="0.5"
-                            className="hover:opacity-100 transition-opacity duration-300"
+                            data-dragging={draggingGuideline === key || undefined}
+                            className="workspace-guide hover:opacity-100 transition-opacity duration-300"
                         >
                             {/* Label sits above the line, left-aligned to the line's left end */}
                             <text

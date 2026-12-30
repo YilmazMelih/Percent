@@ -8,7 +8,7 @@ const images = Object.values(modules).map((module) => module.default);
 
 const InteractiveBackground = ({ heroRect }) => {
     const particlesRef = useRef([]);
-    const [, setTick] = useState(0); // Used to force re-renders
+    const layer = useRef(null);
     const mousePos = useRef({ x: -1000, y: -1000 });
     const location = useLocation();
 
@@ -158,7 +158,11 @@ const InteractiveBackground = ({ heroRect }) => {
                 p.y += p.vy;
             });
 
-            setTick(tick => tick + 1);
+            particles.forEach((pos, i) => {
+                layer.current.children[i].style.transform =
+                    `translate3d(${pos.x - pos.radius}px, ${pos.y - pos.radius}px, 0)`;
+            });
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
             animationFrameId = requestAnimationFrame(animate);
         };
 
@@ -171,18 +175,8 @@ const InteractiveBackground = ({ heroRect }) => {
     }, [location, heroRect]); // Re-run effect if location changes
 
     return (
-        <div className="interactive-background">
-            {particlesRef.current.map((pos, index) => (
-                <img
-                    key={index}
-                    src={images[index]}
-                    className="bg-image"
-                    style={{
-                        transform: `translate(${pos.x - pos.radius}px, ${pos.y - pos.radius}px)`,
-                    }}
-                    alt=""
-                />
-            ))}
+        <div ref={layer} className="interactive-background" aria-hidden="true">
+            {images.map((src, index) => <img key={index} src={src} className="bg-image" alt="" />)}
         </div>
     );
 };

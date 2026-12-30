@@ -11,14 +11,11 @@ import percentStatic from "../../assets/images/Percent.png"; // Import the stati
 import downloadIcon from "../../assets/images/download.svg";
 import ExportPage from "../Pages/Export/Export";
 
-const HEADER_HOME_TO_APP_ANIM_FLAG = "percent:playHeaderHomeTransition";
-
 function Header({ compact = false }) {
     const [showLinks, setShowLinks] = useState(false);
     useEffect(() => { setShowLinks(false); }, [compact]);
     const location = useLocation();
     const isHomePage = location.pathname === "/";
-    const [isBarLoaded, setIsBarLoaded] = useState(() => (isHomePage ? false : true));
     const [isExportPanelOpen, setExportPanelOpen] = useState(false);
     const [isExportPanelVisible, setExportPanelVisible] = useState(false);
     const exportPageRef = useRef(null);
@@ -31,33 +28,6 @@ function Header({ compact = false }) {
         const img = new Image();
         img.src = percentGif;
     }, []);
-
-    const handleLogoEnter = () => {
-        setLogoSrc(percentGif);
-    };
-
-    const handleLogoLeave = () => {
-        setLogoSrc(percentStatic);
-    };
-
-    useEffect(() => {
-        if (isHomePage) {
-            setIsBarLoaded(false);
-            return undefined;
-        }
-        const shouldAnimateFromHome =
-            window.sessionStorage.getItem(HEADER_HOME_TO_APP_ANIM_FLAG) === "1";
-        window.sessionStorage.removeItem(HEADER_HOME_TO_APP_ANIM_FLAG);
-
-        if (!shouldAnimateFromHome) {
-            setIsBarLoaded(true);
-            return undefined;
-        }
-
-        setIsBarLoaded(false);
-        const timer = setTimeout(() => setIsBarLoaded(true), 10);
-        return () => clearTimeout(timer);
-    }, [isHomePage]);
 
     const closeExportPanel = () => {
         setExportPanelOpen(false);
@@ -95,6 +65,56 @@ function Header({ compact = false }) {
         }
     };
 
+    const about = useRef(null);
+    if (isHomePage) return (
+        <header className="header play-header">
+            <Link to="/" className="header-title">
+                <img src={percentStatic} alt="" className="header-logo" />Percent
+            </Link>
+            <button className="about-trigger" onClick={() => about.current.showModal()}>About</button>
+            <dialog ref={about} className="project-about" aria-labelledby="about-title">
+                <form method="dialog">
+                    <h2 id="about-title">About Percent</h2>
+                    <button aria-label="Close about">×</button>
+                </form>
+                <div className="about-content">
+                    <p>We built Percent at Boston University through the Technology Innovation Program
+                        with @BU Spark! and @Innovate BU.</p>
+                    <section>
+                        <h3>Our vision</h3>
+                        <p>Our goal is to make professional type design more affordable and easier to
+                            learn, teach, and practice.</p>
+                        <p>Percent gives designers, educators, and students a way to shape letters
+                            with circles. You can adjust shared strokes across a typeface, refine
+                            individual letters, and export an OpenType font file (.otf) you can install and use.</p>
+                    </section>
+                    <section>
+                        <h3>What’s next</h3>
+                        <p>We aim to extend our circle-based editing system to imported fonts so
+                            designers can use existing typefaces as starting points for new designs.</p>
+                        <p>We’re also exploring how to translate natural language into editable
+                            type parameters. For example, you could describe a typeface as
+                            “more condensed, with higher contrast” and then fine-tune the suggested
+                            changes to letter width and stroke contrast.</p>
+                    </section>
+                    <section>
+                        <h3>Team</h3>
+                        <dl>
+                            <div><dt>Alara Kalfazade</dt><dd>Research &amp; Design</dd></div>
+                            <div><dt>Margarita Gomez-Puche</dt><dd>Design &amp; Research</dd></div>
+                            <div><dt>Melih Yilmaz</dt><dd>Development &amp; Design</dd></div>
+                            <div><dt>Yue Zhou</dt><dd>Design &amp; Development</dd></div>
+                        </dl>
+                    </section>
+                    <section>
+                        <h3>Get in touch</h3>
+                        <p>For feedback, collaboration, or investment, email <a href="mailto:zhouyue@bu.edu">zhouyue@bu.edu</a>.</p>
+                    </section>
+                </div>
+            </dialog>
+        </header>
+    );
+
     const collapsed = compact && !showLinks && !isExportPanelOpen;
     return (
         <header className={`header${isExportPanelOpen ? " export-overlay-active" : ""}`}>
@@ -113,19 +133,6 @@ function Header({ compact = false }) {
             }} onKeyDown={e => {
                 if (e.key === "Escape") setShowLinks(false);
             }}>
-                {isHomePage ? (
-                    <Link
-                        to="/system"
-                        className={`header-link home-start-button`}
-                        onClick={() =>
-                            window.sessionStorage.setItem(HEADER_HOME_TO_APP_ANIM_FLAG, "1")
-                        }
-                    >
-                        Start
-                        <img src={arrowLeft} alt="" className="start-arrow" />
-                    </Link>
-                ) : (
-                    <>
                         {isExportPanelVisible && (
                             <div
                                 className={`export-mode-backdrop${isExportPanelOpen ? " visible" : ""}`}
@@ -136,7 +143,7 @@ function Header({ compact = false }) {
                         <div
                             ref={navContainerRef}
                             data-tutorial-id="editor-export-panel"
-                            className={`classroom-nav-container ${collapsed ? "nav-compact" : ""} ${isBarLoaded ? "loaded" : ""} ${isExportPanelOpen ? "expanded" : ""}`}
+                            className={`classroom-nav-container ${collapsed ? "nav-compact" : ""} loaded ${isExportPanelOpen ? "expanded" : ""}`}
                             onTransitionEnd={(event) => {
                                 if (
                                     event.target === navContainerRef.current &&
@@ -219,8 +226,6 @@ function Header({ compact = false }) {
                                 {isExportPanelVisible && <ExportPage ref={exportPageRef} />}
                             </div>
                         </div>
-                    </>
-                )}
             </nav>
         </header>
     );
