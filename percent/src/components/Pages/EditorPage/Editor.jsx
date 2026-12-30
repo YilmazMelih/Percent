@@ -113,7 +113,7 @@ const SELECTED_GLYPH_STORAGE_KEY = "editor:selectedGlyph:v1";
 const SEE_NODES_STORAGE_KEY = "editor:seeNodes:v1";
 const SEE_PATH_POINTS_STORAGE_KEY = "editor:seePathPoints:v1";
 const SEE_GUIDELINES_STORAGE_KEY = "editor:seeGuidelines:v1";
-const BOTTOM_PANEL_VISIBLE_STORAGE_KEY = "editor:bottomPanelVisible:v1";
+const BOTTOM_PANEL_VISIBLE_STORAGE_KEY = "editor:bottomPanelVisible:v2";
 const SETTINGS_PANEL_OPEN_STORAGE_KEY = "editor:settingsPanelOpen:v1";
 const NODE_GROUP_LINKS_STORAGE_KEY = "editor:nodeGroupLinks:v1";
 const SHOW_ADVANCED_STORAGE_KEY = "editor:showAdvanced:v1";
@@ -204,7 +204,7 @@ export default function Editor() {
     );
     const [isBottomPanelVisible, setBottomPanelVisible] = useLocalStorageBoolean(
         BOTTOM_PANEL_VISIBLE_STORAGE_KEY,
-        false,
+        true,
     );
 
     const [nodeGroupLinks, setNodeGroupLinks] = useLocalStorageJson(

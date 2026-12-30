@@ -87,7 +87,33 @@
     border-top: 1px solid #ddd;
     border-left: 1px solid #ddd;
     overflow-y: auto; /* Allow grid to scroll independently */
+    margin-inline-end: -8px;
+    padding-inline-end: 4px;
     align-content: start; /* Align grid items to the top */
+}
+
+.all-glyphs-grid::-webkit-scrollbar {
+    width: 4px;
+}
+
+.all-glyphs-grid::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.all-glyphs-grid::-webkit-scrollbar-thumb {
+    background: rgb(35 32 40 / 20%);
+    border-radius: 4px;
+}
+
+.all-glyphs-grid::-webkit-scrollbar-thumb:hover {
+    background: rgb(35 32 40 / 40%);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .all-glyphs-grid {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(35 32 40 / 25%) transparent;
+    }
 }
 
 .glyph-item {

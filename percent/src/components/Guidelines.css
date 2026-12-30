@@ -1,3 +1,11 @@
+.workspace-guide:not(:hover):not([data-dragging]) > line:first-of-type {
+    stroke-opacity: 0.48;
+}
+
+.workspace-guide[data-dragging] {
+    opacity: 1;
+}
+
 .workspace-guide > text {
     pointer-events: none;
     opacity: 0;
