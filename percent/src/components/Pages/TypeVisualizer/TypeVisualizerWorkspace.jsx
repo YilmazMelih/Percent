@@ -1,3 +1,4 @@
+import { moveGuideline } from "../../../engine/guidelines";
 import "../../Guidelines.css";
 import {
     Fragment,
@@ -213,7 +214,8 @@ export default function TypeVisualizerWorkspace({
         if (!draggingGuideline || !svgRef.current) return;
         const key = draggingGuideline;
         const svgY = clientToSvgY(e.clientY);
-        setGuideLines((prev) => ({ ...prev, [key]: svgY - dragOffset.current }));
+        const y = svgY - dragOffset.current;
+        setGuideLines((prev) => moveGuideline(prev, key, y));
     }
 
     function handleGuidelineRelease() {

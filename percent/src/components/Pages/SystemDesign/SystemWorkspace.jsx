@@ -1,3 +1,4 @@
+import { moveGuideline } from "../../../engine/guidelines";
 import ZoomCanvas from "../ZoomCanvas";
 import "../../Guidelines.css";
 import { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from "react";
@@ -210,10 +211,8 @@ export default function SystemWorkspace({ activeMode, selectedVariant = 0, initi
     const handleSvgMouseMove = (e) => {
         if (!draggingGuideline) return;
         const svgY = clientToSvgY(e.clientY);
-        setGuideLines((prev) => ({
-            ...prev,
-            [draggingGuideline]: svgY - dragOffset.current,
-        }));
+        const y = svgY - dragOffset.current;
+        setGuideLines((prev) => moveGuideline(prev, draggingGuideline, y));
     };
     const handleSvgMouseUp = () => {
         setDraggingGuideline(null);

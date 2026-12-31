@@ -89,12 +89,19 @@ export function buildOpenTypeFont(glyphData, glyphKeys, guideLines, familyName =
         });
         return GL;
     });
+    // Designers can move the baseline below the descender. Preserve
+    // their outlines and derive the font metric from the ink in that case.
+    const descent = guideLines.baseline - guideLines.descender;
+    const descender = descent <= 0
+        ? descent
+        : Math.min(0, ...openTypeGlyphs.map(glyph => Math.floor(glyph.getBoundingBox().y1)));
+
     return new opentype.Font({
         familyName,
         styleName: "Regular",
         unitsPerEm: 250, //TBD
         ascender: guideLines.baseline - guideLines.ascender, //TBD
-        descender: guideLines.baseline - guideLines.descender, //TBD
+        descender,
         glyphs: [notdefGlyph, ...openTypeGlyphs],
     });
 }

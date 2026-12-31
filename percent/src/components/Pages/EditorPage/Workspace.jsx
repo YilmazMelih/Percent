@@ -1,3 +1,4 @@
+import { moveGuideline } from "../../../engine/guidelines";
 import { useRef, useState } from "react";
 import {
     buildPath,
@@ -42,7 +43,8 @@ export default function Workspace({
         if (!draggingGuideline.current || !svgRef.current) return;
         const key = draggingGuideline.current;
         const svgY = clientToSvgY(e.clientY);
-        setGuideLines((prev) => ({ ...prev, [key]: svgY - dragOffset.current }));
+        const y = svgY - dragOffset.current;
+        setGuideLines((prev) => moveGuideline(prev, key, y));
     }
 
     function handleGuidelineRelease() {
