@@ -1,8 +1,10 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { buildOpenTypeFont } from "../EditorPage/exportGlyphBasePath";
 import { getHydratedExportPayload } from "./fontData";
+import { outlines, fit } from "./proofGeometry";
+import { titleCards } from "./titles/cards";
+import TitlePreview from "./titles/TitlePreview";
 import cargo from "./cargo.jpg";
-import warning from "./warning.jpg";
 import tote from "./tote.jpg";
 import book from "./book.jpg";
 import dial from "./dial.jpg";
@@ -13,41 +15,6 @@ import "./PreviewToolbar.css";
 const layouts = ["Display", "Editorial", "Specimen", "Rhythm", "Orbit", "Contrast"];
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const defaultWord = "Forma";
-
-// Measure the actual ink, including edited ascenders and overshoots.
-function outlines(font, text) {
-    // The generated font contains letters only. Advance spaces without a glyph lookup.
-    const paths = [];
-    let cursor = 0;
-    for (const ch of text) {
-        if (ch === " ") {
-            cursor += font.unitsPerEm * .32;
-            continue;
-        }
-        const glyph = font.charToGlyph(ch);
-        paths.push(glyph.getPath(cursor, 0, font.unitsPerEm));
-        cursor += glyph.advanceWidth;
-    }
-    const boxes = paths.map(path => path.getBoundingBox());
-    const left = Math.min(...boxes.map(b => b.x1));
-    const right = Math.max(...boxes.map(b => b.x2));
-    const top = Math.min(...boxes.map(b => b.y1));
-    const bottom = Math.max(...boxes.map(b => b.y2));
-    return {
-        width: right - left, height: bottom - top,
-        letters: paths.map((path, i) => ({
-            d: path.toPathData(3),
-            inkWidth: boxes[i].x2 - boxes[i].x1,
-            center: (boxes[i].x1 + boxes[i].x2 - left - right) / 2,
-        })),
-        offsetX: -(left + right) / 2, offsetY: -(top + bottom) / 2,
-        origin: `translate(${-(left+right)/2} ${-(top+bottom)/2})`,
-    };
-}
-
-function fit(run, width, height) {
-    return Math.min(width / run.width, height / run.height);
-}
 
 function Line({ run, x = 180, y, width = 312, height, align = 0, track = false }) {
     const scale = fit(run, width, height);
@@ -182,7 +149,7 @@ function followPointer(event, layout) {
 
 // Coordinates are in the photograph's 600 × 800 reference frame.
 // Reuse unprinted fabric beside the lettering, keeping the sign edges intact.
-function Bankside({ font, word, original, detail }) {
+function Bankside({ font, word, original }) {
     const photo = useId();
     const letters = Array.from(word, ch => outlines(font, ch));
     const cap = outlines(font, "H").height;
@@ -193,7 +160,7 @@ function Bankside({ font, word, original, detail }) {
     return (
         <svg className="proof-art proof-photo" role="img"
             aria-label={original ? "Original Bankside sign" : word + " House in your typeface"}
-            viewBox={detail ? "75 181 336 448" : "0 0 600 800"}>
+            viewBox="75 181 336 448">
             <image id={photo} href={bankside} width="600" height="800" />
             {!original && <>
                 <svg x="220" y="232" width="43" height="316" preserveAspectRatio="none" viewBox="259 232 17 316" overflow="hidden">
@@ -219,7 +186,7 @@ function Bankside({ font, word, original, detail }) {
     );
 }
 
-function Dial({ font, word, original, detail }) {
+function Dial({ font, word, original }) {
     const words = word.split(/ +/);
     const runs = words.map(text => outlines(font, text));
     // Give longer words more arc length while keeping alternating colours.
@@ -231,7 +198,7 @@ function Dial({ font, word, original, detail }) {
         ...runs.map(run => fit(run, arc * .86, 18)));
     return (
         <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original dial" : word + " on a dial"}
-            viewBox={detail ? "132 314 336 448" : "0 0 600 800"}
+            viewBox="132 314 336 448"
             onPointerMove={event => {
                 const bounds = event.currentTarget.getBoundingClientRect();
                 event.currentTarget.style.setProperty("--turn", ((event.clientX - bounds.left) / bounds.width - .5) * 180 + "deg");
@@ -287,12 +254,12 @@ function neonBulbs(font, word) {
     return bulbs;
 }
 
-function Neon({ font, word, original, detail }) {
+function Neon({ font, word, original }) {
     const id = useId();
     const bulbs = useMemo(() => neonBulbs(font, word), [font, word]);
     return (
         <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original lightbox" : word + " in green LEDs"}
-            viewBox={detail ? "39 0 522 696" : "0 0 600 800"}
+            viewBox="0 0 600 800"
             onPointerMove={event => {
                 const bounds = event.currentTarget.getBoundingClientRect();
                 event.currentTarget.style.setProperty("--glow", 1 - .75 * (event.clientY - bounds.top) / bounds.height);
@@ -333,14 +300,14 @@ function Neon({ font, word, original, detail }) {
     );
 }
 
-function Tote({ font, word, original, detail }) {
+function Tote({ font, word, original }) {
     const id = useId();
     const [first, second, caption] = word.split("\n").map(line => line.trim());
     const titles = [first, second].map(line => line ? outlines(font, line) : null);
     const scale = Math.min(...titles.filter(Boolean).map(run => fit(run, 267, 119)));
     return (
         <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original paper bag" : word + " printed on kraft paper"}
-            viewBox={detail ? "27 36 648 864" : "0 0 675 900"}>
+            viewBox="0 0 675 900">
             <image id={id} href={tote} width="675" height="900" />
             {!original && <>
                 <defs>
@@ -410,12 +377,12 @@ function PrintRow({ font, text, y, width, height, gap = 0, shadow = false, compa
     );
 }
 
-function Book({ font, word, original, detail }) {
+function Book({ font, word, original }) {
     const id = useId();
     const [title, emphasis = "FOOL"] = word.split(" ");
     return (
         <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original book cover" : title + " book cover with " + emphasis}
-            viewBox={detail ? "37 76 600 800" : "0 0 675 900"}>
+            viewBox="0 0 675 900">
             <image id={id} href={book} width="675" height="900" />
             {!original && <>
                 <defs>
@@ -456,11 +423,11 @@ function Book({ font, word, original, detail }) {
 }
 
 // The weathering runs over the printed letters as well as the metal beneath.
-function Cargo({ font, word, original, detail }) {
+function Cargo({ font, word, original }) {
     const id = useId();
     return (
         <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original freight car" : word + " on a freight car"}
-            viewBox={detail ? "42 62 567 756" : "0 0 675 900"}>
+            viewBox="0 0 675 900">
             <image id={id} href={cargo} width="675" height="900" />
             {!original && <>
                 <defs>
@@ -492,46 +459,8 @@ function Cargo({ font, word, original, detail }) {
     );
 }
 
-function Warning({ font, word, original, detail }) {
-    const id = useId();
-    const lines = word.split("\n");
-    const rows = [
-        [60, 34, -6.2],
-        [101, 25, -5.5],
-        [136, 20, -4.9],
-        [169, 23, -4.3],
-    ];
-    return (
-        <svg className="proof-art proof-photo" role="img" aria-label={original ? "Original riverside sign" : word + " on a riverside sign"}
-            viewBox={detail ? "160 0 495 660" : "0 0 675 900"}>
-            <image id={id} href={warning} width="675" height="900" />
-            {!original && <>
-                <defs>
-                    <linearGradient id={id+"green"} x2=".9" y2=".5">
-                        <stop stopColor="#145948" />
-                        <stop offset=".48" stopColor="#075740" />
-                        <stop offset="1" stopColor="#005740" />
-                    </linearGradient>
-                    <clipPath id={id+"bolt"}><circle cx="462.4" cy="41.5" r="5.2" /></clipPath>
-                </defs>
-                {/* Leave the fastener, sticker and original numeric identifier intact. */}
-                <path d="M395 42L522 24Q531 23 532 33L528 178L395 190Z" fill={`url(#${id}green)`} />
-                <g fill="#fffbed" style={{filter:"blur(.32px)"}}>
-                    {rows.map(([y, height, angle], i) => lines[i]?.trim() &&
-                        <g key={y} transform={`translate(${463 - (y-55)*.012} ${y}) rotate(${angle})`}>
-                            <PrintRow font={font} text={lines[i].trim()} y={0} width={128} height={height} />
-                        </g>
-                    )}
-                </g>
-                <g clipPath={`url(#${id}bolt)`}><use href={"#"+id} /></g>
-            </>}
-        </svg>
-    );
-}
-
 const scenes = [
     { name: "Cargo", sample: "cargo", Art: Cargo },
-    { name: "Warning", sample: "WARNING\nWET WEATHER\nSEWERAGE DISCHARGE\nMWRA OUTFALL", Art: Warning },
     { name: "Bankside", sample: "Bankside", Art: Bankside },
     { name: "Dial", sample: "PET MEAT", Art: Dial },
     { name: "Neon", sample: "ALIEN PROBE", Art: Neon },
@@ -539,15 +468,57 @@ const scenes = [
     { name: "Book", sample: "TUB FOOL", Art: Book },
 ];
 
+function ZoomPreview({ children, layout, cycle }) {
+    const dialog = useRef(null);
+    const [expanded, setExpanded] = useState(false);
+    const open = () => {
+        setExpanded(true);
+        dialog.current.showModal();
+    };
+    return (
+        <>
+            <div className="proof-zoom" role="button" tabIndex={0} aria-haspopup="dialog"
+                aria-label={`Enlarge ${layout} preview`} onClick={open}
+                onKeyDown={event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        open();
+                    }
+                }}>
+                {children}
+            </div>
+            <dialog ref={dialog} className="proof-viewer" aria-label={layout + " preview"}
+                onClose={() => setExpanded(false)}
+                onClick={() => dialog.current.close()}
+                onKeyDown={event => {
+                    event.stopPropagation();
+                    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                        event.preventDefault();
+                        cycle(event.key === "ArrowRight" ? 1 : -1);
+                    }
+                }}>
+                <button type="button" aria-label="Close preview" className="proof-close">
+                    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4 4L16 16M16 4L4 16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                    </svg>
+                </button>
+                {expanded && children}
+            </dialog>
+        </>
+    );
+}
+
 export default function PreviewToolbar({ isExpanded }) {
     const [index, setIndex] = useState(0);
     const [text, setText] = useState(defaultWord);
-    const [inUse, setInUse] = useState(false);
+    const [section, setSection] = useState("Type");
+    const [titleIndex, setTitleIndex] = useState(0);
+    const inUse = section === "In Use";
+    const titles = section === "Titles";
     const [sceneIndex, setSceneIndex] = useState(0);
     const [samples, setSamples] = useState({});
     const [original, setOriginal] = useState(false);
-    const [views, setViews] = useState({});
-    const field = useRef(null);
+
     const font = useMemo(() => {
         if (isExpanded === false) return null;
         try {
@@ -558,21 +529,22 @@ export default function PreviewToolbar({ isExpanded }) {
             return null;
         }
     }, [isExpanded]);
-    const { Art, sample, name } = scenes[sceneIndex];
+    const card = titleCards[titleIndex];
+    const { Art, sample, name } = titles ? card : scenes[sceneIndex];
     const currentSample = samples[name] ?? sample;
     const lineCount = sample.split("\n").length;
-    const multiline = inUse && lineCount > 1;
-    const detail = views[sceneIndex] ?? (Art === Warning || Art === Bankside || Art === Dial);
+    const multiline = (inUse || titles) && lineCount > 1;
     const updateSample = value => {
         setOriginal(false);
         setSamples(prev => ({ ...prev, [name]: value }));
     };
-    const options = inUse ? scenes.map(scene => scene.name) : layouts;
-    const selected = inUse ? sceneIndex : index;
+    const options = titles ? titleCards.map(item => item.name) : inUse ? scenes.map(scene => scene.name) : layouts;
+    const selected = titles ? titleIndex : inUse ? sceneIndex : index;
     const layout = options[selected];
     const select = i => {
         setOriginal(false);
-        if (inUse) setSceneIndex(i);
+        if (titles) setTitleIndex(i);
+        else if (inUse) setSceneIndex(i);
         else setIndex(i);
     };
     const word = text.trim() || defaultWord;
@@ -582,22 +554,24 @@ export default function PreviewToolbar({ isExpanded }) {
         <section className={multiline ? "export-proof proof-multiline" : "export-proof"}>
             <div className="proof-controls">
                 <div className="proof-sections" role="group" aria-label="Preview">
-                    {["Type", "In Use"].map((name, i) => <button key={name} aria-pressed={inUse === Boolean(i)}
-                        onClick={() => { setInUse(Boolean(i)); setOriginal(false); }}>{name}</button>)}
+                    {["Type", "Titles", "In Use"].map((name) => <button key={name} aria-pressed={section === name}
+                        onClick={() => { setSection(name); setOriginal(false); }}>{name}</button>)}
                 </div>
                 <button aria-label="Previous layout" onClick={() => cycle(-1)}>←</button>
                 <span aria-live="polite">{layout}</span>
                 <button aria-label="Next layout" onClick={() => cycle(1)}>→</button>
             </div>
-            {font ? inUse ? <Art font={font} word={multiline ? currentSample : currentSample.trim() || sample} original={original} detail={detail} /> : <svg key={layout+word} className="proof-art" viewBox="0 0 360 480"
+            {font ? <ZoomPreview layout={layout} cycle={cycle}>
+                {titles ? <TitlePreview key={name} card={card} font={font} text={currentSample} original={original} />
+                : inUse ? <Art font={font} word={multiline ? currentSample : currentSample.trim() || sample} original={original} /> : <svg key={layout+word} className="proof-art" viewBox="0 0 360 480"
                 role="img" data-layout={layout} aria-label={layout+" — "+(layout === "Orbit" ? alphabet : word)}
                 onPointerEnter={event => followPointer(event, layout)}
                 onPointerMove={event => followPointer(event, layout)}
                 onPointerCancel={event => event.currentTarget.removeAttribute("style")}
-                onPointerLeave={event => event.currentTarget.removeAttribute("style")}
-                onClick={() => field.current?.focus()}>
+                onPointerLeave={event => event.currentTarget.removeAttribute("style")}>
                 <Composition font={font} word={word} layout={layout} />
-            </svg> : <p>Preview unavailable</p>}
+            </svg>}
+            </ZoomPreview> : <p>Preview unavailable</p>}
             <div className="proof-footer">
                 {multiline ? <textarea id="proof-word" rows={lineCount} wrap="off" aria-label={`${layout} text, ${lineCount} lines`}
                     value={currentSample} spellCheck={false}
@@ -613,7 +587,7 @@ export default function PreviewToolbar({ isExpanded }) {
                             : value.trimStart().replace(/ +/g, " ").replace(/^(\S+ )(.+)$/, (_, first, rest) => first + rest.replaceAll(" ", ""));
                         updateSample(clean);
                     }} />
-                    : layout === "Orbit" ? <span className="proof-alphabet">A–Z</span> : <input ref={field} id="proof-word" aria-label="Sample text" value={text} placeholder={defaultWord} maxLength={14}
+                    : layout === "Orbit" ? <span className="proof-alphabet">A–Z</span> : <input id="proof-word" aria-label="Sample text" value={text} placeholder={defaultWord} maxLength={14}
                     onFocus={e => e.target.select()}
                     onChange={e => setText(e.target.value.replace(/[^a-zA-Z ]/g, ""))} />}
                 <div role="group" aria-label="Preview layouts">
@@ -621,10 +595,10 @@ export default function PreviewToolbar({ isExpanded }) {
                         aria-pressed={selected===i} onClick={() => select(i)} />)}
                 </div>
             </div>
-            {inUse && <div className="proof-photo-actions">
-                <button type="button" onClick={() => setViews(prev => ({ ...prev, [sceneIndex]: !detail }))}>{detail ? "Full photo" : "Close-up"}</button>
-                <button type="button" className={original ? "active" : ""}
-                    onClick={() => setOriginal(!original)}>{original ? "Your type" : "Original"}</button>
+            {(inUse || titles) && <div className="proof-photo-actions">
+                {titles && <button type="button" onClick={() => updateSample(sample)}>Reset</button>}
+                {(!titles || card.src) && <button type="button" className={original ? "proof-compare active" : "proof-compare"}
+                    onClick={() => setOriginal(!original)}>{original ? "Your type" : "Original"}</button>}
             </div>}
         </section>
     );
